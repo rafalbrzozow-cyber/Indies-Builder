@@ -293,7 +293,7 @@ func oggFromMogg(data []byte) ([]byte, error) {
 	}
 	version := int(uint32(data[0]) | uint32(data[1])<<8 | uint32(data[2])<<16 | uint32(data[3])<<24)
 	if version >= 11 {
-		return nil, fmt.Errorf("ta paczka ma zabezpieczony dzwiek (wersja %d) - potrzebna wersja niezaszyfrowana", version)
+		return nil, fmt.Errorf("ta paczka ma zabezpieczony dzwiek - potrzebna jest wersja paczki z normalnym dzwiekiem")
 	}
 	return nil, errors.New("nie udalo sie odczytac dzwieku z tej paczki")
 }
