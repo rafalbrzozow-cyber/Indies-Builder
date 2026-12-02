@@ -1,0 +1,12 @@
+# pliki robocze i wyniki testów
+_test/
+GOTOWE/
+DO_ZROBIENIA/
+spike/
+*.indies
+
+# biblioteki dźwiękowe (pobiera je build_win.ps1)
+_libs/
+
+# programy
+*.exe
