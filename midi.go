@@ -154,7 +154,7 @@ func parseMidi(data []byte) (*midiFile, error) {
 // --- mapowanie pasow perkusji na instrumenty gry ---
 
 var drumDiffRanges = []struct {
-	Name     string
+	Name      string
 	Low, High int
 }{
 	{"EasyDrums", 60, 64},

@@ -39,11 +39,11 @@ type chartNote struct {
 }
 
 type metaFile struct {
-	NameArtist        string       `json:"NameArtist"`
-	NameSong          string       `json:"NameSong"`
-	NameCharter       string       `json:"NameCharter"`
-	FilePath          string       `json:"FilePath"`
-	SongOffsetSeconds float64      `json:"SongOffsetSeconds"`
+	NameArtist        string        `json:"NameArtist"`
+	NameSong          string        `json:"NameSong"`
+	NameCharter       string        `json:"NameCharter"`
+	FilePath          string        `json:"FilePath"`
+	SongOffsetSeconds float64       `json:"SongOffsetSeconds"`
 	SongTiming        []timingPoint `json:"SongTiming"`
 	SongPhases        []phasePoint  `json:"SongPhases"`
 	ChartEasy         []chartNote   `json:"ChartEasy"`
@@ -298,14 +298,14 @@ func buildMeta(chartText, name, artist, charter string) (*metaFile, map[string]i
 	}
 
 	meta := &metaFile{
-		NameArtist:  artist,
-		NameSong:    name,
-		NameCharter: charter,
-		SongTiming:  timing,
-		SongPhases:  phases,
-		ChartEasy:   charts["ChartEasy"],
-		ChartNormal: charts["ChartNormal"],
-		ChartHard:   charts["ChartHard"],
+		NameArtist:   artist,
+		NameSong:     name,
+		NameCharter:  charter,
+		SongTiming:   timing,
+		SongPhases:   phases,
+		ChartEasy:    charts["ChartEasy"],
+		ChartNormal:  charts["ChartNormal"],
+		ChartHard:    charts["ChartHard"],
 		ChartExtreme: charts["ChartExtreme"],
 	}
 	counts := map[string]int{}
