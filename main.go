@@ -34,6 +34,7 @@ func main() {
 	if len(args) == 0 {
 		inDir := filepath.Join(exeDir, inputFolder)
 		os.MkdirAll(inDir, 0o755)
+		os.MkdirAll(outDir, 0o755)
 		entries, err := os.ReadDir(inDir)
 		if err != nil {
 			fmt.Println("Nie moge otworzyc folderu z paczkami:", err)
@@ -44,7 +45,10 @@ func main() {
 			targets = append(targets, filepath.Join(inDir, e.Name()))
 		}
 		if len(targets) == 0 {
-			fmt.Println("Folder", inputFolder, "jest pusty - wrzuc tam paczki piosenek i uruchom program ponownie.")
+			fmt.Println("Utworzylem obok siebie dwa foldery:")
+			fmt.Println("  " + inputFolder + " - tutaj wrzuc paczki piosenek")
+			fmt.Println("  " + outputFolder + " - tutaj pojawia sie gotowe pliki")
+			fmt.Println("Potem uruchom program jeszcze raz.")
 			pause()
 			return
 		}
