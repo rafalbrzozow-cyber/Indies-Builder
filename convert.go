@@ -1,0 +1,282 @@
+package main
+
+// The conversion pipeline: one pack in, one ready .indies file out.
+
+import (
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+	"time"
+
+	"indiesbuilder/audio"
+)
+
+type ConvertOptions struct {
+	FetchCovers bool
+	KeepPreview bool
+	Quality     int
+}
+
+type ConvertResult struct {
+	Path     string         `json:"path"`
+	Title    string         `json:"title"`
+	Artist   string         `json:"artist"`
+	Display  string         `json:"display"`
+	Notes    map[string]int `json:"notes"`
+	Seconds  float64        `json:"seconds"`
+	Channels int            `json:"channels"`
+	Cover    string         `json:"cover"`
+	OutPath  string         `json:"outPath"`
+	Size     int64          `json:"size"`
+	Took     float64        `json:"took"`
+}
+
+// convertPack turns a single pack (folder, zip or console package) into an
+// .indies file inside outDir. The log callback receives short, human lines
+// that both the CLI and the window show.
+func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*ConvertResult, error) {
+	if log == nil {
+		log = func(string) {}
+	}
+	start := time.Now()
+	src, err := loadPack(path)
+	if err != nil {
+		return nil, err
+	}
+	res := &ConvertResult{Path: path, Title: src.Name, Artist: src.Artist}
+	log(fmt.Sprintf("Song: %s - %s", src.Artist, src.Name))
+
+	// Notes: prefer the chart shipped inside the pack, otherwise rebuild it
+	// from the MIDI file.
+	var chartText string
+	if len(src.Chart) > 0 {
+		chartText = string(src.Chart)
+		log("Notes: from the pack")
+	} else if len(src.Midi) > 0 {
+		text, counts, err := midiToChart(src.Midi, 480)
+		if err != nil {
+			return nil, err
+		}
+		chartText = text
+		res.Notes = counts
+		log("Notes: " + countsText(counts))
+	} else {
+		return nil, errNoChart
+	}
+
+	meta, counts, err := buildMeta(chartText, src.Name, src.Artist, src.Charter)
+	if err != nil {
+		return nil, err
+	}
+	if res.Notes == nil {
+		res.Notes = counts
+		log("Notes: " + countsText(counts))
+	}
+	if src.Name != "" {
+		meta.NameSong = src.Name
+	}
+	if src.Artist != "" {
+		meta.NameArtist = src.Artist
+	}
+	// The game is a drum game — a pack without drum notes would give an empty song.
+	if totalNotes(res.Notes) == 0 {
+		return nil, errNoDrums
+	}
+
+	// Audio: decode, fold the surround channels down to stereo, re-encode.
+	tmpDir, err := os.MkdirTemp("", "indies-audio-*")
+	if err != nil {
+		return nil, err
+	}
+	defer os.RemoveAll(tmpDir)
+
+	parts := append([][]byte{src.Audio}, src.Extras...)
+	decoded := make([]*audio.Track, 0, len(parts))
+	for i, part := range parts {
+		srcPath := filepath.Join(tmpDir, fmt.Sprintf("src-%d.bin", i))
+		if err := os.WriteFile(srcPath, part, 0o644); err != nil {
+			return nil, err
+		}
+		tr, err := audio.DecodeFile(srcPath)
+		if err != nil {
+			if i == 0 {
+				return nil, err
+			}
+			continue
+		}
+		decoded = append(decoded, tr)
+	}
+	if len(decoded) == 0 {
+		return nil, errNoAudio
+	}
+	track := decoded[0]
+	if len(decoded) > 1 {
+		log(fmt.Sprintf("Audio: merging %d tracks", len(decoded)))
+		track = audio.MixTracks(decoded)
+	}
+	res.Channels = track.Channels
+	log(fmt.Sprintf("Audio: %d channels, %.0f s", track.Channels, float64(track.Frames)/float64(track.Rate)))
+
+	mixed := mixForGame(track, log)
+	res.Seconds = float64(mixed.Frames) / float64(mixed.Rate)
+	log(fmt.Sprintf("Audio ready: %.0f s, %.0f Hz", res.Seconds, float64(mixed.Rate)))
+
+	outOggPath := filepath.Join(tmpDir, "song.ogg")
+	if err := mixed.EncodeOgg(outOggPath, float32(opt.Quality)/100); err != nil {
+		return nil, err
+	}
+	ogg, err := os.ReadFile(outOggPath)
+	if err != nil {
+		return nil, err
+	}
+
+	var preview []byte
+	if opt.KeepPreview {
+		preview = previewWAV(mixed, previewSeconds)
+		log(fmt.Sprintf("Preview: %.0f s", float64(len(preview)-44)/2/float64(previewRate)))
+	}
+
+	// Artwork: pack -> internet -> drawn placeholder. Always saved as the
+	// square 500x500 PNG the game expects, whatever came out of the pack.
+	raw := src.Cover
+	res.Cover = "pack"
+	if raw == nil && opt.FetchCovers {
+		if raw = fetchCover(src.Artist, src.Name); raw != nil {
+			res.Cover = "online"
+			log("Cover: downloaded from the internet")
+		}
+	}
+	cover, ok := coverForGame(raw)
+	if !ok {
+		cover = fallbackCover(coverSize)
+		res.Cover = "generated"
+		log("Cover: fallback (drawn)")
+	} else if raw != nil && res.Cover == "pack" {
+		log("Cover: converted to 500x500 PNG")
+	}
+
+	display := strings.TrimSpace(src.Artist + " - " + src.Name)
+	if src.Artist == "" || src.Artist == "Unknown" {
+		display = src.Name
+	}
+	res.Display = display
+
+	out, err := writeIndies(outDir, meta, ogg, cover, preview, display)
+	if err != nil {
+		return nil, err
+	}
+	if st, err := os.Stat(out); err == nil {
+		res.Size = st.Size()
+	}
+	res.OutPath = out
+	res.Took = time.Since(start).Seconds()
+	log(fmt.Sprintf("Saved: %s (%.1f MB)", filepath.Base(out), float64(res.Size)/1024/1024))
+	return res, nil
+}
+
+// mixForGame folds a multi-channel track down to stereo without losing the
+// parts that sit on rear or centre channels.
+func mixForGame(t *audio.Track, log func(string)) *audio.Track {
+	if t.Channels <= 2 {
+		return t
+	}
+	level := channelLevels(t)
+	var loud []int
+	for ch, db := range level {
+		if db > -55 {
+			loud = append(loud, ch)
+		}
+	}
+	sort.Ints(loud)
+
+	if len(loud) == 2 && loud[0]%2 == 0 {
+		log(fmt.Sprintf("Audio: using channels %d and %d", loud[0], loud[1]))
+		return t.MixStereo([][2]int{{loud[0], loud[1]}}, 1.0)
+	}
+
+	var pairs [][2]int
+	for _, ch := range loud {
+		if ch%2 == 0 && hasInt(loud, ch+1) {
+			pairs = append(pairs, [2]int{ch, ch + 1})
+		}
+	}
+	if len(pairs) > 0 {
+		log(fmt.Sprintf("Audio: mixing %d channel pairs", len(pairs)))
+		return t.MixStereo(pairs, 0.45)
+	}
+	if len(loud) >= 2 {
+		return t.MixStereo([][2]int{{loud[0], loud[1]}}, 1.0)
+	}
+	var all [][2]int
+	for i := 0; i+1 < t.Channels; i += 2 {
+		all = append(all, [2]int{i, i + 1})
+	}
+	return t.MixStereo(all, 0.45)
+}
+
+func hasInt(arr []int, v int) bool {
+	for _, x := range arr {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+// channelLevels reports the loudness of every channel in decibels.
+func channelLevels(t *audio.Track) []float64 {
+	sums := make([]float64, t.Channels)
+	counts := make([]int, t.Channels)
+	const step = 7
+	for i := 0; i < t.Frames; i += step {
+		for c := 0; c < t.Channels; c++ {
+			v := float64(t.Samples[i*t.Channels+c])
+			sums[c] += v * v
+			counts[c]++
+		}
+	}
+	out := make([]float64, t.Channels)
+	for c := range sums {
+		if counts[c] == 0 {
+			out[c] = -999
+			continue
+		}
+		rms := math.Sqrt(sums[c] / float64(counts[c]))
+		if rms <= 0.000001 {
+			out[c] = -999
+			continue
+		}
+		out[c] = 20 * math.Log10(rms)
+	}
+	return out
+}
+
+func totalNotes(counts map[string]int) int {
+	sum := 0
+	for _, n := range counts {
+		sum += n
+	}
+	return sum
+}
+
+func countsText(counts map[string]int) string {
+	names := map[string]string{
+		"EasyDrums":   "easy",
+		"MediumDrums": "normal",
+		"HardDrums":   "hard",
+		"ExpertDrums": "expert",
+	}
+	var parts []string
+	for _, key := range []string{"EasyDrums", "MediumDrums", "HardDrums", "ExpertDrums"} {
+		if n, ok := counts[key]; ok && n > 0 {
+			parts = append(parts, fmt.Sprintf("%s %d", names[key], n))
+		}
+	}
+	if len(parts) == 0 {
+		return "none"
+	}
+	return strings.Join(parts, ", ")
+}

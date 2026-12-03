@@ -1,281 +1,230 @@
 package main
 
-// Program "Indies Builder" - zamienia paczki piosenek na gotowe pliki dla gry.
-// Uzytkownik nie musi instalowac zadnych dodatkowych programow.
+// Indies Builder turns downloaded song packs into ready .indies files.
+// Called with no arguments it opens the window; with paths it works as a
+// command line tool. Audio decoding is built in, so nothing else is needed.
 
 import (
-	"bufio"
+	"flag"
 	"fmt"
-	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
-
-	"indiesbuilder/audio"
 )
 
-var inputFolder = "DO_ZROBIENIA"
-var outputFolder = "GOTOWE"
+const version = "1.3"
 
 func main() {
-	start := time.Now()
-	args := os.Args[1:]
-
-	exeDir := "."
-	if p, err := os.Executable(); err == nil {
-		exeDir = filepath.Dir(p)
-	}
-
-	var targets []string
-	outDir := filepath.Join(exeDir, outputFolder)
-
-	if len(args) == 0 {
-		inDir := filepath.Join(exeDir, inputFolder)
-		os.MkdirAll(inDir, 0o755)
-		os.MkdirAll(outDir, 0o755)
-		entries, err := os.ReadDir(inDir)
-		if err != nil {
-			fmt.Println("Nie moge otworzyc folderu z paczkami:", err)
-			pause()
-			return
-		}
-		for _, e := range entries {
-			targets = append(targets, filepath.Join(inDir, e.Name()))
-		}
-		if len(targets) == 0 {
-			fmt.Println("Utworzylem obok siebie dwa foldery:")
-			fmt.Println("  " + inputFolder + " - tutaj wrzuc paczki piosenek")
-			fmt.Println("  " + outputFolder + " - tutaj pojawia sie gotowe pliki")
-			fmt.Println("Potem uruchom program jeszcze raz.")
-			pause()
-			return
-		}
-	} else {
-		for _, a := range args {
-			targets = append(targets, a)
-		}
-		if len(args) == 1 {
-			st, err := os.Stat(args[0])
-			if err == nil && !st.IsDir() {
-				outDir = filepath.Dir(args[0])
-			}
+	// The window version of the program (no console) always opens the window.
+	// Files passed at start — for example dropped on the program icon — go
+	// straight into the queue, so the user can see the progress.
+	if isCLIBuild() || hasFlag(os.Args[1:]) {
+		if len(os.Args) > 1 {
+			os.Exit(runCLI(os.Args[1:]))
 		}
 	}
-
-	ok, failed := 0, 0
-	for _, t := range targets {
-		name := filepath.Base(t)
-		fmt.Println()
-		fmt.Println("=== " + name + " ===")
-		if err := convertOne(t, outDir); err != nil {
-			fmt.Println("   POMINIETE:", err)
-			failed++
-			continue
-		}
-		ok++
+	// A second copy of the program only passes the files on and closes itself,
+	// so an invisible app never stays running in the background on the disk.
+	if !claimSingleInstance(droppedPacks(os.Args[1:])) {
+		return
 	}
-
-	fmt.Println()
-	fmt.Printf("Gotowe: %d, pominiete: %d, czas %.1f s\n", ok, failed, time.Since(start).Seconds())
-	fmt.Println("Pliki sa w:", outDir)
-
-	if len(args) == 0 {
-		pause()
-	}
+	runWindow(droppedPacks(os.Args[1:]))
 }
 
-func pause() {
-	fmt.Print("Nacisnij Enter, aby zamknac...")
-	bufio.NewReader(os.Stdin).ReadString('\n')
+// isCLIBuild recognises the script version by its name. That way the window
+// version never converts silently — it always opens the window and shows progress.
+func isCLIBuild() bool {
+	exe, err := os.Executable()
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(filepath.Base(exe)), "-cli")
 }
 
-func convertOne(path, outDir string) error {
-	src, err := loadPack(path)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("   Utwor: %s - %s\n", src.Artist, src.Name)
-
-	// --- nuty ---
-	var chartText string
-	if len(src.Midi) > 0 {
-		text, counts, err := midiToChart(src.Midi, 480)
-		if err != nil {
-			return err
-		}
-		chartText = text
-		fmt.Printf("   Nuty: %s\n", countsText(counts))
-	} else if len(src.Chart) > 0 {
-		chartText = string(src.Chart)
-		fmt.Println("   Nuty: z pliku w paczce")
-	} else {
-		return errNoChart
-	}
-
-	meta, counts, err := buildMeta(chartText, src.Name, src.Artist, src.Charter)
-	if err != nil {
-		return err
-	}
-	if len(src.Midi) == 0 {
-		fmt.Printf("   Nuty: %s\n", countsText(counts))
-	}
-	if src.Name != "" {
-		meta.NameSong = src.Name
-	}
-	if src.Artist != "" {
-		meta.NameArtist = src.Artist
-	}
-
-	// --- dzwiek ---
-	tmpDir, err := os.MkdirTemp("", "indies-audio-*")
-	if err != nil {
-		return err
-	}
-	defer os.RemoveAll(tmpDir)
-	srcPath := filepath.Join(tmpDir, "src.ogg")
-	if err := os.WriteFile(srcPath, src.Audio, 0o644); err != nil {
-		return err
-	}
-
-	track, err := audio.DecodeOgg(srcPath)
-	if err != nil {
-		return err
-	}
-	fmt.Printf("   Dzwiek: %d kanalow, %.0f s\n", track.Channels, float64(track.Frames)/float64(track.Rate))
-
-	mixed := mixForGame(track)
-	fmt.Printf("   Dzwiek gotowy: %.0f s, %.0f Hz\n", float64(mixed.Frames)/float64(mixed.Rate), float64(mixed.Rate))
-
-	outOggPath := filepath.Join(tmpDir, "song.ogg")
-	if err := mixed.EncodeOgg(outOggPath, 0.6); err != nil {
-		return err
-	}
-	ogg, err := os.ReadFile(outOggPath)
-	if err != nil {
-		return err
-	}
-
-	preview := previewWAV(mixed, 6)
-
-	cover := src.Cover
-	if len(cover) == 0 {
-		cover = fetchCover(src.Artist, src.Name)
-		if len(cover) > 0 {
-			fmt.Println("   Okladka: pobrana z internetu")
-		}
-	}
-	if len(cover) == 0 {
-		cover = fallbackCover(1024)
-		fmt.Println("   Okladka: narysowalem wlasna")
-	}
-
-	display := strings.TrimSpace(src.Artist + " - " + src.Name)
-	if src.Artist == "" || src.Artist == "Unknown" {
-		display = src.Name
-	}
-
-	out, err := writeIndies(outDir, meta, ogg, cover, preview, display)
-	if err != nil {
-		return err
-	}
-	st, _ := os.Stat(out)
-	fmt.Printf("   ZAPISANE: %s (%.1f MB)\n", filepath.Base(out), float64(st.Size())/1024/1024)
-	return nil
-}
-
-// Wybiera najlepszy sposob zlozenia dzwieku w stereo.
-func mixForGame(t *audio.Track) *audio.Track {
-	if t.Channels <= 2 {
-		return t
-	}
-	level := channelLevels(t)
-	var loud []int
-	for ch, db := range level {
-		if db > -55 {
-			loud = append(loud, ch)
-		}
-	}
-	sort.Ints(loud)
-
-	if len(loud) == 2 && loud[0]%2 == 0 {
-		fmt.Printf("   Dzwiek: uzywam kanalow %d i %d\n", loud[0], loud[1])
-		return t.MixStereo([][2]int{{loud[0], loud[1]}}, 1.0)
-	}
-
-	var pairs [][2]int
-	for _, ch := range loud {
-		if ch%2 == 0 && hasInt(loud, ch+1) {
-			pairs = append(pairs, [2]int{ch, ch + 1})
-		}
-	}
-	if len(pairs) > 0 {
-		fmt.Printf("   Dzwiek: suma %d par kanalow\n", len(pairs))
-		return t.MixStereo(pairs, 0.45)
-	}
-	if len(loud) >= 2 {
-		return t.MixStereo([][2]int{{loud[0], loud[1]}}, 1.0)
-	}
-	var all [][2]int
-	for i := 0; i+1 < t.Channels; i += 2 {
-		all = append(all, [2]int{i, i + 1})
-	}
-	return t.MixStereo(all, 0.45)
-}
-
-func hasInt(arr []int, v int) bool {
-	for _, x := range arr {
-		if x == v {
+// hasFlag reports whether a command line switch was given (e.g. -out).
+func hasFlag(args []string) bool {
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
 			return true
 		}
 	}
 	return false
 }
 
-// Mierzy glosnosc kazdego kanalu (w decybelach).
-func channelLevels(t *audio.Track) []float64 {
-	sums := make([]float64, t.Channels)
-	counts := make([]int, t.Channels)
-	step := 7
-	for i := 0; i < t.Frames; i += step {
-		for c := 0; c < t.Channels; c++ {
-			v := float64(t.Samples[i*t.Channels+c])
-			sums[c] += v * v
-			counts[c]++
-		}
-	}
-	out := make([]float64, t.Channels)
-	for c := range sums {
-		if counts[c] == 0 {
-			out[c] = -999
+// droppedPacks returns those arguments that are existing files or folders.
+func droppedPacks(args []string) []string {
+	var out []string
+	for _, a := range args {
+		if strings.HasPrefix(a, "-") {
 			continue
 		}
-		rms := math.Sqrt(sums[c] / float64(counts[c]))
-		if rms <= 0.000001 {
-			out[c] = -999
-			continue
+		if st, err := os.Stat(a); err == nil {
+			_ = st
+			abs, err := filepath.Abs(a)
+			if err != nil {
+				abs = a
+			}
+			out = append(out, abs)
 		}
-		out[c] = 20 * math.Log10(rms)
 	}
 	return out
 }
 
-func countsText(counts map[string]int) string {
-	names := map[string]string{
-		"EasyDrums":   "latwy",
-		"MediumDrums": "sredni",
-		"HardDrums":   "trudny",
-		"ExpertDrums": "ekspert",
+func runCLI(args []string) int {
+	fs := flag.NewFlagSet("indiesbuilder", flag.ContinueOnError)
+	fs.SetOutput(os.Stdout)
+	out := fs.String("out", "", "folder for finished .indies files (default: saved setting)")
+	noCovers := fs.Bool("no-covers", false, "do not download covers from the internet")
+	noPreview := fs.Bool("no-preview", false, "skip the short song preview for the game")
+	quality := fs.Int("q", 0, "audio quality 10-100 (default: the saved setting)")
+	show := fs.Bool("v", false, "show the version and exit")
+	uiDump := fs.String("ui-dump", "", "save the window page to a file and exit (appearance check)")
+
+	fs.Usage = func() {
+		fmt.Printf("Indies Builder %s\n\n", version)
+		fmt.Println("Usage: IndiesBuilder.exe [options] [packs...]")
+		fmt.Println("\nWith no packs given, the program converts everything from the configured packs folder.")
+		fmt.Println("A pack is a folder, a .zip, .rar or .7z file, or a console pack (.con / .rb3con).")
+		fmt.Println("\nOptions:")
+		fs.PrintDefaults()
 	}
-	var parts []string
-	for _, key := range []string{"EasyDrums", "MediumDrums", "HardDrums", "ExpertDrums"} {
-		if n, ok := counts[key]; ok && n > 0 {
-			parts = append(parts, fmt.Sprintf("%s %d", names[key], n))
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *show {
+		fmt.Println("Indies Builder", version)
+		return 0
+	}
+	if *uiDump != "" {
+		page, err := buildPage()
+		if err != nil {
+			fmt.Println("Could not build the page:", err)
+			return 1
+		}
+		if err := os.WriteFile(*uiDump, []byte(page), 0o644); err != nil {
+			fmt.Println("Could not save the page:", err)
+			return 1
+		}
+		fmt.Println("Page saved to", *uiDump)
+		return 0
+	}
+
+	cfg := loadSettings()
+	if *out != "" {
+		cfg.OutputDir = *out
+	}
+	if *noCovers {
+		cfg.FetchCovers = false
+	}
+	if *noPreview {
+		cfg.KeepPreview = false
+	}
+	if *quality >= 10 && *quality <= 100 {
+		cfg.Quality = *quality
+	}
+	if err := os.MkdirAll(cfg.OutputDir, 0o755); err != nil {
+		fmt.Println("Could not create the output folder:", err)
+		return 1
+	}
+
+	targets := collect(fs.Args(), cfg.InputDir)
+	if len(targets) == 0 {
+		fmt.Println("Nothing to convert. Point to packs on the command line or put them in:", cfg.InputDir)
+		return 1
+	}
+
+	opt := ConvertOptions{FetchCovers: cfg.FetchCovers, KeepPreview: cfg.KeepPreview, Quality: cfg.Quality}
+	start := time.Now()
+	done, skipped := 0, 0
+	for _, path := range targets {
+		fmt.Println("•", filepath.Base(path))
+		results, err := convertPackAll(path, cfg.OutputDir, opt, func(line string) {
+			fmt.Println("   ", line)
+		})
+		if err != nil {
+			skipped++
+			fmt.Println("    skipped:", err)
+			continue
+		}
+		done += len(results)
+	}
+
+	fmt.Printf("\nDone: %d, skipped: %d, time %.1f s\n", done, skipped, time.Since(start).Seconds())
+	fmt.Println("Finished songs are in:", cfg.OutputDir)
+	if done == 0 {
+		return 1
+	}
+	return 0
+}
+
+// collect resolves the arguments into a sorted list of packs. Folders that
+// are not packs themselves are searched one level deep.
+func collect(args []string, fallbackDir string) []string {
+	if len(args) == 0 {
+		args = []string{fallbackDir}
+	}
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		if !seen[p] {
+			seen[p] = true
+			out = append(out, p)
 		}
 	}
-	if len(parts) == 0 {
-		return "brak"
+	for _, arg := range args {
+		st, err := os.Stat(arg)
+		if err != nil {
+			fmt.Println("Skipping, not found:", arg)
+			continue
+		}
+		if !st.IsDir() {
+			add(arg)
+			continue
+		}
+		if looksLikePack(arg) {
+			add(arg)
+			continue
+		}
+		children, err := os.ReadDir(arg)
+		if err != nil {
+			continue
+		}
+		for _, child := range children {
+			name := strings.ToLower(child.Name())
+			if strings.HasPrefix(name, ".") || strings.HasSuffix(name, ".indies") ||
+				strings.HasSuffix(name, ".txt") || strings.HasSuffix(name, ".md") ||
+				strings.HasSuffix(name, ".exe") {
+				continue
+			}
+			add(filepath.Join(arg, child.Name()))
+		}
 	}
-	return strings.Join(parts, ", ")
+	sort.Slice(out, func(i, j int) bool { return strings.ToLower(out[i]) < strings.ToLower(out[j]) })
+	return out
+}
+
+func looksLikePack(dir string) bool {
+	for _, name := range []string{"song.ini", "notes.mid", "notes.chart", "song.mp3", "song.ogg"} {
+		if _, err := os.Stat(filepath.Join(dir, name)); err == nil {
+			return true
+		}
+	}
+	return false
+}
+
+// openFolder shows a folder in the system file manager. When the path points
+// to a file, the folder opens with that file selected.
+func openFolder(path string) {
+	if path == "" {
+		return
+	}
+	fi, err := os.Stat(path)
+	if err == nil && !fi.IsDir() {
+		_ = exec.Command("explorer", "/select,"+path).Start()
+		return
+	}
+	_ = exec.Command("explorer", path).Start()
 }
