@@ -2,9 +2,12 @@
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
 # Extra build flags (the release workflow passes the version this way):
 #   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -LdFlags "-X main.AppVersion=1.3.0"
+# Audio libraries only, without building the program (tests need them first):
+#   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -LibsOnly
 
 param(
-    [string]$LdFlags = ""
+    [string]$LdFlags = "",
+    [switch]$LibsOnly
 )
 
 $ErrorActionPreference = "Stop"
@@ -60,6 +63,11 @@ if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
         New-Item -ItemType Directory -Force -Path (Join-Path $vorBuild "lib") | Out-Null
     }
     cmake --install $vorBuild --prefix $vorBuild
+}
+
+if ($LibsOnly) {
+    Write-Host "Audio libraries ready."
+    exit 0
 }
 
 # Program icon: the resource file Windows needs is made from icon.ico in the

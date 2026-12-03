@@ -37,12 +37,12 @@ jobs:
       - name: Tools (gcc, cmake, ninja)
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
-            mingw-w64-x86_64-gcc
-            mingw-w64-x86_64-cmake
-            mingw-w64-x86_64-ninja
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
           path-type: inherit
 
       - name: Read the version
@@ -63,6 +63,15 @@ jobs:
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building version $version"
+
+      # The audio part is written in C and needs the libraries and headers the
+      # build script fetches; without them the tests cannot compile.
+      - name: Audio libraries
+        shell: pwsh
+        env:
+          CMAKE_C_COMPILER: gcc
+          CMAKE_CXX_COMPILER: g++
+        run: ./scripts/build_win.ps1 -LibsOnly
 
       - name: Tests
         shell: pwsh
