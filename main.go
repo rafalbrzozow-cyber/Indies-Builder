@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-const version = "1.3"
+const version = "1.4"
 
 func main() {
 	// The window version of the program (no console) always opens the window.

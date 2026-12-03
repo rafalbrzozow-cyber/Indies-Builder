@@ -5,9 +5,11 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"compress/flate"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/crc32"
 	"image"
 	"image/color"
 	"image/png"
@@ -786,12 +788,43 @@ func writeIndies(outDir string, meta *metaFile, ogg []byte, cover []byte, previe
 	}
 	zw := zip.NewWriter(f)
 
-	add := func(name string, data []byte) error {
-		w, err := zw.Create(name)
+	// The game reads the archive entry by entry, following the sizes written in
+	// each local header. Go's plain Create() streams entries and therefore leaves
+	// the sizes at zero with a "data descriptor" behind the data - Smash Drums
+	// then shows no cover and hangs on such a file. Every entry is compressed
+	// here up front so the sizes and the checksum are known before the header is
+	// written, exactly like the archive the game ships itself.
+	stamp := time.Now()
+	dosTime := uint16(stamp.Hour()<<11 | stamp.Minute()<<5 | stamp.Second()/2)
+	dosDate := uint16((stamp.Year()-1980)<<9 | int(stamp.Month())<<5 | stamp.Day())
+
+	add := func(name string, data []byte, attrs uint32) error {
+		var packed bytes.Buffer
+		fw, err := flate.NewWriter(&packed, flate.DefaultCompression)
 		if err != nil {
 			return err
 		}
-		_, err = w.Write(data)
+		if _, err := fw.Write(data); err != nil {
+			return err
+		}
+		if err := fw.Close(); err != nil {
+			return err
+		}
+		hdr := &zip.FileHeader{
+			Name:               name,
+			Method:             zip.Deflate,
+			ModifiedTime:       dosTime,
+			ModifiedDate:       dosDate,
+			CRC32:              crc32.ChecksumIEEE(data),
+			CompressedSize64:   uint64(packed.Len()),
+			UncompressedSize64: uint64(len(data)),
+			ExternalAttrs:      attrs,
+		}
+		w, err := zw.CreateRaw(hdr)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(packed.Bytes())
 		return err
 	}
 
@@ -803,23 +836,33 @@ func writeIndies(outDir string, meta *metaFile, ogg []byte, cover []byte, previe
 		os.Remove(tmp)
 		return "", err
 	}
-	if err := add("meta.json", metaJSON); err != nil {
+	if err := add("meta.json", metaJSON, 0x01800000); err != nil {
 		zw.Close()
 		f.Close()
 		os.Remove(tmp)
 		return "", err
 	}
-	if err := add("audio.ogg", ogg); err != nil {
+	if err := add("audio.ogg", ogg, 0x81B60000); err != nil {
 		zw.Close()
 		f.Close()
 		os.Remove(tmp)
 		return "", err
 	}
 	if len(cover) > 0 {
-		add("cover.png", cover)
+		if err := add("cover.png", cover, 0x81B60000); err != nil {
+			zw.Close()
+			f.Close()
+			os.Remove(tmp)
+			return "", err
+		}
 	}
 	if len(preview) > 0 {
-		add("preview.wav", preview)
+		if err := add("preview.wav", preview, 0x81B60000); err != nil {
+			zw.Close()
+			f.Close()
+			os.Remove(tmp)
+			return "", err
+		}
 	}
 	if err := zw.Close(); err != nil {
 		f.Close()
@@ -830,10 +873,55 @@ func writeIndies(outDir string, meta *metaFile, ogg []byte, cover []byte, previe
 		os.Remove(tmp)
 		return "", err
 	}
+	if err := verifyIndiesLayout(tmp); err != nil {
+		os.Remove(tmp)
+		return "", err
+	}
 	if err := placeFile(tmp, target); err != nil {
 		return "", err
 	}
 	return target, nil
+}
+
+// verifyIndiesLayout re-reads the finished file the way the game does - entry by
+// entry, trusting only the sizes stored in each local header. An entry with a
+// zero size there (the way a streaming zip writer records it) makes the game
+// show no cover and hang, so such a file must never leave the program.
+func verifyIndiesLayout(path string) error {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	need := map[string]bool{"meta.json": false, "audio.ogg": false}
+	pos := 0
+	for len(raw)-pos >= 30 && string(raw[pos:pos+4]) == "PK\x03\x04" {
+		flags := int(raw[pos+6]) | int(raw[pos+7])<<8
+		packed := int(uint32(raw[pos+18]) | uint32(raw[pos+19])<<8 | uint32(raw[pos+20])<<16 | uint32(raw[pos+21])<<24)
+		plain := int(uint32(raw[pos+22]) | uint32(raw[pos+23])<<8 | uint32(raw[pos+24])<<16 | uint32(raw[pos+25])<<24)
+		nameLen := int(raw[pos+26]) | int(raw[pos+27])<<8
+		extraLen := int(raw[pos+28]) | int(raw[pos+29])<<8
+		if flags&0x08 != 0 || packed == 0 || plain == 0 {
+			return errors.New("the file cannot be built correctly — internal archive problem")
+		}
+		body := pos + 30 + nameLen + extraLen
+		if body+packed > len(raw) {
+			return errors.New("the file cannot be built correctly — the audio was not written in full")
+		}
+		name := string(raw[pos+30 : pos+30+nameLen])
+		if _, ok := need[name]; ok {
+			need[name] = true
+		}
+		pos = body + packed
+	}
+	if string(raw[pos:min(pos+4, len(raw))]) != "PK\x01\x02" {
+		return errors.New("the file cannot be built correctly — the archive is incomplete")
+	}
+	for name, found := range need {
+		if !found {
+			return fmt.Errorf("the file cannot be built correctly — %s missing", name)
+		}
+	}
+	return nil
 }
 
 // placeFile moves the finished file to its destination. Windows can lock a
