@@ -1,12 +1,16 @@
-# pliki robocze i wyniki testów
+# working folders and test output
 _test/
-GOTOWE/
-DO_ZROBIENIA/
+PACKS/
+OUTPUT/
 spike/
 *.indies
 
-# biblioteki dźwiękowe (pobiera je build_win.ps1)
+# audio libraries (fetched by build_win.ps1)
 _libs/
 
-# programy
+# binaries and release packages
 *.exe
+*.exe~
+dist/
+release/
+rsrc_windows_amd64.syso

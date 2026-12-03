@@ -1,6 +1,6 @@
 package main
 
-// Odczyt nut z pliku MIDI (sciezka "PART DRUMS") i zamiana na notes.chart.
+// Reading notes from a MIDI file (the "PART DRUMS" track) and turning them into notes.chart.
 
 import (
 	"encoding/binary"
@@ -32,7 +32,7 @@ func readVLQ(d []byte, i int) (int, int, error) {
 	v := 0
 	for {
 		if i >= len(d) {
-			return 0, i, errors.New("plik MIDI jest uszkodzony")
+			return 0, i, errors.New("the notes file is damaged")
 		}
 		b := d[i]
 		i++
@@ -45,7 +45,7 @@ func readVLQ(d []byte, i int) (int, int, error) {
 
 func parseMidi(data []byte) (*midiFile, error) {
 	if len(data) < 14 || string(data[:4]) != "MThd" {
-		return nil, errors.New("to nie jest plik MIDI")
+		return nil, errors.New("this is not a notes file")
 	}
 	hlen := int(binary.BigEndian.Uint32(data[4:8]))
 	ntrk := int(binary.BigEndian.Uint16(data[10:12]))
@@ -151,7 +151,7 @@ func parseMidi(data []byte) (*midiFile, error) {
 	return mf, nil
 }
 
-// --- mapowanie pasow perkusji na instrumenty gry ---
+// --- drum lane to in-game instrument mapping ---
 
 var drumDiffRanges = []struct {
 	Name      string
@@ -196,7 +196,7 @@ func phaseNameFromEvent(text string) string {
 	return ""
 }
 
-// Rozdziela pasy 2/3/4 na rozne instrumenty, gdy graja jednoczesnie.
+// pickUpperLaneIDs splits lanes 2/3/4 into different instruments when they hit together.
 func pickUpperLaneIDs(present []int, isCymbal map[int]bool) map[int]int {
 	want := map[int]int{}
 	for _, lane := range present {
@@ -257,7 +257,7 @@ type cymbalSpan struct {
 	Start, End, Marker int
 }
 
-// Buduje tekst notes.chart z pliku MIDI.
+// Builds the notes.chart text from a MIDI file.
 func midiToChart(data []byte, res int) (string, map[string]int, error) {
 	mf, err := parseMidi(data)
 	if err != nil {
@@ -446,7 +446,7 @@ func midiToChart(data []byte, res int) (string, map[string]int, error) {
 		total += n
 	}
 	if total == 0 {
-		return "", nil, errors.New("w paczce nie ma nut perkusji")
+		return "", nil, errors.New("the pack has no drum notes")
 	}
 	return b.String(), counts, nil
 }

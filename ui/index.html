@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Indies Builder</title>
+<meta name="theme-color" content="#08090D">
+<meta name="application-name" content="Indies Builder">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22 width=%2248%22 height=%2248%22 role=%22img%22 aria-label=%22Indies Builder%22%3E %3Cdefs%3E %3ClinearGradient id=%22ibFire%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%23FFB020%22/%3E %3Cstop offset=%22.5%22 stop-color=%22%23FF5500%22/%3E %3Cstop offset=%221%22 stop-color=%22%23D91400%22/%3E %3C/linearGradient%3E %3ClinearGradient id=%22ibCyan%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%238AF8FF%22/%3E %3Cstop offset=%221%22 stop-color=%22%2300B4D8%22/%3E %3C/linearGradient%3E %3ClinearGradient id=%22ibPlate%22 x1=%22.2%22 y1=%220%22 x2=%22.8%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%231C222E%22/%3E %3Cstop offset=%22.55%22 stop-color=%22%230C0F15%22/%3E %3Cstop offset=%221%22 stop-color=%22%2304060A%22/%3E %3C/linearGradient%3E %3CradialGradient id=%22ibHalo%22 cx=%22.5%22 cy=%22.42%22 r=%22.6%22%3E %3Cstop offset=%220%22 stop-color=%22%23FF5500%22 stop-opacity=%22.38%22/%3E %3Cstop offset=%22.62%22 stop-color=%22%2300E5FF%22 stop-opacity=%22.10%22/%3E %3Cstop offset=%221%22 stop-color=%22%23000000%22 stop-opacity=%220%22/%3E %3C/radialGradient%3E %3C/defs%3E %3Crect x=%221%22 y=%221%22 width=%2246%22 height=%2246%22 rx=%2213%22 fill=%22url%28%23ibPlate%29%22/%3E %3Crect x=%221%22 y=%221%22 width=%2246%22 height=%2246%22 rx=%2213%22 fill=%22url%28%23ibHalo%29%22/%3E %3Crect x=%221.75%22 y=%221.75%22 width=%2244.5%22 height=%2244.5%22 rx=%2212.3%22 fill=%22none%22 stroke=%22%23FFFFFF%22 stroke-opacity=%22.16%22 stroke-width=%221.5%22/%3E %3Ccircle cx=%2224%22 cy=%2223%22 r=%2214.2%22 fill=%22none%22 stroke=%22url%28%23ibCyan%29%22 stroke-width=%221.7%22 opacity=%22.9%22/%3E %3Ccircle cx=%2224%22 cy=%2223%22 r=%2210%22 fill=%22none%22 stroke=%22%2300E5FF%22 stroke-width=%22.9%22 opacity=%22.32%22/%3E %3Cg stroke-linecap=%22round%22%3E %3Cpath d=%22M13.4 8.6 32.2 29.4%22 stroke=%22url%28%23ibFire%29%22 stroke-width=%223.2%22/%3E %3Cpath d=%22M34.6 8.6 15.8 29.4%22 stroke=%22url%28%23ibCyan%29%22 stroke-width=%223.2%22/%3E %3C/g%3E %3Ccircle cx=%2232.2%22 cy=%2229.4%22 r=%222.3%22 fill=%22%23FFE0C2%22/%3E %3Ccircle cx=%2215.8%22 cy=%2229.4%22 r=%222.3%22 fill=%22%23CBF9FF%22/%3E %3C/svg%3E">
+<link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 48 48%22 width=%2248%22 height=%2248%22 role=%22img%22 aria-label=%22Indies Builder%22%3E %3Cdefs%3E %3ClinearGradient id=%22ibFire%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%23FFB020%22/%3E %3Cstop offset=%22.5%22 stop-color=%22%23FF5500%22/%3E %3Cstop offset=%221%22 stop-color=%22%23D91400%22/%3E %3C/linearGradient%3E %3ClinearGradient id=%22ibCyan%22 x1=%220%22 y1=%220%22 x2=%221%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%238AF8FF%22/%3E %3Cstop offset=%221%22 stop-color=%22%2300B4D8%22/%3E %3C/linearGradient%3E %3ClinearGradient id=%22ibPlate%22 x1=%22.2%22 y1=%220%22 x2=%22.8%22 y2=%221%22%3E %3Cstop offset=%220%22 stop-color=%22%231C222E%22/%3E %3Cstop offset=%22.55%22 stop-color=%22%230C0F15%22/%3E %3Cstop offset=%221%22 stop-color=%22%2304060A%22/%3E %3C/linearGradient%3E %3CradialGradient id=%22ibHalo%22 cx=%22.5%22 cy=%22.42%22 r=%22.6%22%3E %3Cstop offset=%220%22 stop-color=%22%23FF5500%22 stop-opacity=%22.38%22/%3E %3Cstop offset=%22.62%22 stop-color=%22%2300E5FF%22 stop-opacity=%22.10%22/%3E %3Cstop offset=%221%22 stop-color=%22%23000000%22 stop-opacity=%220%22/%3E %3C/radialGradient%3E %3C/defs%3E %3Crect x=%221%22 y=%221%22 width=%2246%22 height=%2246%22 rx=%2213%22 fill=%22url%28%23ibPlate%29%22/%3E %3Crect x=%221%22 y=%221%22 width=%2246%22 height=%2246%22 rx=%2213%22 fill=%22url%28%23ibHalo%29%22/%3E %3Crect x=%221.75%22 y=%221.75%22 width=%2244.5%22 height=%2244.5%22 rx=%2212.3%22 fill=%22none%22 stroke=%22%23FFFFFF%22 stroke-opacity=%22.16%22 stroke-width=%221.5%22/%3E %3Ccircle cx=%2224%22 cy=%2223%22 r=%2214.2%22 fill=%22none%22 stroke=%22url%28%23ibCyan%29%22 stroke-width=%221.7%22 opacity=%22.9%22/%3E %3Ccircle cx=%2224%22 cy=%2223%22 r=%2210%22 fill=%22none%22 stroke=%22%2300E5FF%22 stroke-width=%22.9%22 opacity=%22.32%22/%3E %3Cg stroke-linecap=%22round%22%3E %3Cpath d=%22M13.4 8.6 32.2 29.4%22 stroke=%22url%28%23ibFire%29%22 stroke-width=%223.2%22/%3E %3Cpath d=%22M34.6 8.6 15.8 29.4%22 stroke=%22url%28%23ibCyan%29%22 stroke-width=%223.2%22/%3E %3C/g%3E %3Ccircle cx=%2232.2%22 cy=%2229.4%22 r=%222.3%22 fill=%22%23FFE0C2%22/%3E %3Ccircle cx=%2215.8%22 cy=%2229.4%22 r=%222.3%22 fill=%22%23CBF9FF%22/%3E %3C/svg%3E">
+<link rel="apple-touch-icon" href="__ICON__">
+<style>/*__CSS__*/</style>
+</head>
+<body>
+
+<div class="glow-a" aria-hidden="true"></div>
+<div class="glow-b" aria-hidden="true"></div>
+
+<div class="app">
+  <aside class="rail">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <defs>
+            <linearGradient id="bFire" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#FFB020"/><stop offset=".5" stop-color="#FF5500"/><stop offset="1" stop-color="#D91400"/>
+            </linearGradient>
+            <linearGradient id="bCyan" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8AF8FF"/><stop offset="1" stop-color="#00B4D8"/>
+            </linearGradient>
+            <linearGradient id="bPlate" x1=".2" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#1C222E"/><stop offset=".55" stop-color="#0C0F15"/><stop offset="1" stop-color="#04060A"/>
+            </linearGradient>
+            <radialGradient id="bHalo" cx=".5" cy=".42" r=".6">
+              <stop offset="0" stop-color="#FF5500" stop-opacity=".38"/>
+              <stop offset=".62" stop-color="#00E5FF" stop-opacity=".10"/>
+              <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#bPlate)"/>
+          <rect x="1" y="1" width="46" height="46" rx="13" fill="url(#bHalo)"/>
+          <rect x="1.75" y="1.75" width="44.5" height="44.5" rx="12.3" fill="none" stroke="#FFFFFF" stroke-opacity=".16" stroke-width="1.5"/>
+          <circle cx="24" cy="23" r="14.2" fill="none" stroke="url(#bCyan)" stroke-width="1.7" opacity=".9"/>
+          <circle cx="24" cy="23" r="10" fill="none" stroke="#00E5FF" stroke-width=".9" opacity=".32"/>
+          <g stroke-linecap="round">
+            <path d="M13.4 8.6 32.2 29.4" stroke="url(#bFire)" stroke-width="3.2"/>
+            <path d="M34.6 8.6 15.8 29.4" stroke="url(#bCyan)" stroke-width="3.2"/>
+          </g>
+          <circle cx="32.2" cy="29.4" r="2.3" fill="#FFE0C2"/>
+          <circle cx="15.8" cy="29.4" r="2.3" fill="#CBF9FF"/>
+        </svg>
+      </div>
+      <div class="brand-copy">
+        <b>INDIES BUILDER</b>
+        <span class="brand-badge">For Smash Drums</span>
+      </div>
+    </div>
+
+    <nav class="navs">
+      <button class="nav on" data-view="build">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="17" r="3"/><path d="M18 14.5v-2"/></svg>
+        <span class="n">01</span><span class="t">Build</span><span class="pill"></span>
+      </button>
+      <button class="nav" data-view="library">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M8 4.5v15"/><path d="M12.5 9.5l4 2.5-4 2.5z"/></svg>
+        <span class="n">02</span><span class="t">Library</span><span class="pill"></span>
+      </button>
+      <button class="nav" data-view="sources">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.7 2.7 2.7 14.3 0 17M12 3.5c-2.7 2.7-2.7 14.3 0 17"/></svg>
+        <span class="n">03</span><span class="t">Sources</span><span class="pill"></span>
+      </button>
+      <button class="nav" data-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1M6 6l1.5 1.5M16.5 16.5 18 18M18 6l-1.5 1.5M7.5 16.5 6 18"/></svg>
+        <span class="n">04</span><span class="t">Settings</span><span class="pill"></span>
+      </button>
+    </nav>
+
+    <div class="rail-foot">
+      <div class="rail-art"><img src="__HERO__" alt=""></div>
+
+      <div class="credit">
+        <a class="credit-who" href="mailto:rafalbrzozow@gmail.com" data-url="mailto:rafalbrzozow@gmail.com" title="Write to the author">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m3.8 6.6 8.2 6 8.2-6"/></svg>
+          <span class="credit-copy"><i>Made by</i><b>Rafał Brzozowski</b></span>
+        </a>
+        <div class="credit-links">
+          <a class="lnk" href="https://github.com/rafalbrzozow-cyber" data-url="https://github.com/rafalbrzozow-cyber" title="GitHub profile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5.01 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg><span>GitHub</span></a>
+          <a class="lnk" href="mailto:rafalbrzozow@gmail.com" data-url="mailto:rafalbrzozow@gmail.com" title="Send an email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m3.8 6.6 8.2 6 8.2-6"/></svg><span>Email</span></a>
+        </div>
+        <a class="discord" href="https://discord.smashdrums.com" data-url="https://discord.smashdrums.com" title="Custom track community">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.3.6a14 14 0 0 0-6.6 0L8.4 3a19 19 0 0 0-4.7 1.4C.8 9.1-.1 13.7.3 18.2a19 19 0 0 0 5.7 2.9l.9-1.5a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11 0l.5.4c-.6.4-1.2.7-1.9.9l.9 1.5a19 19 0 0 0 5.7-2.9c.5-5.2-.8-9.8-3.7-13.8ZM8.3 15.5c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
+          <span class="discord-copy"><i>Custom tracks</i><b>Smash Drums Discord</b></span>
+          <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+        </a>
+      </div>
+
+      <div class="rail-foot-line"><span class="ver">v<span id="footVersion">1.4.0</span></span><span class="dot"></span><span>Unofficial tool</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="bar-title">
+        <span class="crumb">Workspace <i>/</i> <b id="pageCrumb">Build</b></span>
+        <div class="bar-title-row">
+          <h1 id="pageTitle">Build Queue</h1>
+          <span class="stats-pill" id="statsPill"><span class="halo"></span><em id="statsText">0 Tracks</em></span>
+        </div>
+        <p id="pageSub">Pick the folder with packs, then build.</p>
+      </div>
+      <div class="targets">
+        <div class="place unset" id="placeIn" title="Change the folder with packs">
+          <svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 7.5h6l1.6 2H21v9.2a1.3 1.3 0 0 1-1.3 1.3H4.3A1.3 1.3 0 0 1 3 18.7Z"/><path d="M3 7.5V5.8a1.3 1.3 0 0 1 1.3-1.3h4.2L10 6.4"/></svg>
+          <span class="place-copy"><i>Source</i><b id="pathIn">&mdash;</b></span>
+          <button class="place-open" data-open="in" title="Open the packs folder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </button>
+        </div>
+        <div class="place unset" id="placeOut" title="Change where finished files go">
+          <svg class="pi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 19.5h16"/></svg>
+          <span class="place-copy"><i>Output</i><b id="pathOut">&mdash;</b></span>
+          <button class="place-open" data-open="out" title="Open the output folder">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- BUILD -->
+    <section class="view" id="viewBuild">
+      <div class="hero">
+        <div class="hero-main">
+          <div class="hero-actions">
+            <button class="cta" id="btnRun">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5 19 12 8 18.5z"/></svg>
+              <span>BUILD ALL</span>
+              <kbd>Ctrl + B</kbd>
+            </button>
+            <button class="btn ghost" id="btnRescan">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.6h-4.6"/></svg>
+              Rescan
+            </button>
+            <button class="btn ghost danger" id="btnStop" disabled>
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>
+              Stop
+            </button>
+          </div>
+          <div class="prog">
+            <div class="prog-head">
+              <span>Build progress</span>
+              <b id="progText">Idle</b>
+            </div>
+            <div class="bar" id="bar" role="progressbar" aria-label="Build progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <span class="bar-fill" id="barFill"></span>
+            </div>
+            <p class="ops-note">Only packs that are not built yet are converted. Nothing is moved or deleted.</p>
+          </div>
+        </div>
+        <div class="hero-side">
+          <span class="side-h">Reads</span>
+          <div class="fmt-list">
+            <span>CON</span><span>RB3CON</span><span>SNG</span><span>ZIP</span><span>RAR</span><span>7Z</span><span>FOLDER</span><span>OGG</span><span>OPUS</span><span>MP3</span><span>FLAC</span><span>MIDI</span><span>CHART</span>
+          </div>
+          <span class="side-h">Writes</span>
+          <div class="fmt-list"><span class="out">.INDIES</span></div>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <div class="list-title"><b>Queue</b><span class="list-sub">Track cards</span></div>
+        <div class="tabs" id="queueTabs">
+          <button class="tab on" data-f="all">All <i id="tAll">0</i></button>
+          <button class="tab" data-f="waiting">To build <i id="tWaiting">0</i></button>
+          <button class="tab" data-f="done">Built <i id="tDone">0</i></button>
+          <button class="tab" data-f="skipped">Skipped <i id="tSkip">0</i></button>
+        </div>
+        <label class="search-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="11" cy="11" r="6.3"/><path d="m15.6 15.6 4.6 4.6"/></svg>
+          <input class="search" id="queueSearch" placeholder="Find in queue" spellcheck="false">
+        </label>
+      </div>
+      <div class="list" id="queueList"></div>
+
+      <details class="log">
+        <summary>
+          <span class="log-caret"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m9 6 6 6-6 6"/></svg></span>
+          Activity log <em id="logCount">0 lines</em>
+        </summary>
+        <pre id="logPre"></pre>
+      </details>
+    </section>
+
+    <!-- LIBRARY -->
+    <section class="view" id="viewLibrary" hidden>
+      <div class="lib-head">
+        <div class="lib-title">
+          <span class="eyebrow" id="libFolder">Output folder</span>
+          <p id="libMeta">Nothing built yet.</p>
+        </div>
+        <div class="run-row">
+          <button class="btn small ghost" id="libRescan">Refresh</button>
+          <button class="btn small ghost" id="libOpen">Open folder</button>
+        </div>
+      </div>
+      <div class="lib-grid" id="libGrid"></div>
+    </section>
+
+    <!-- SOURCES -->
+    <section class="view" id="viewSources" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="eyebrow">03 / Sources</span>
+          <h2>Where to get packs</h2>
+          <p class="note">Sites that hand out custom song packs for Rock Band, Clone Hero and Smash Drums. Clicking one opens it in your browser.</p>
+        </div>
+        <div class="src-grid">
+          <a class="src" href="#" data-url="https://enchor.us">
+            <span class="src-num">01</span>
+            <b>Chorus Encore</b>
+            <span>charts, .sng and CON files</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </a>
+          <a class="src" href="#" data-url="https://rhythmverse.co">
+            <span class="src-num">02</span>
+            <b>RhythmVerse</b>
+            <span>game rips and full packs</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </a>
+          <a class="src" href="#" data-url="https://customsongscentral.com">
+            <span class="src-num">03</span>
+            <b>Custom Songs Central</b>
+            <span>community charts</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="viewSettings" hidden>
+      <div class="panel">
+        <div class="panel-head">
+          <span class="eyebrow">01 / Folders</span>
+          <h2>Where packs live, where files go</h2>
+          <p class="note">Changes save themselves — there is no Save button.</p>
+        </div>
+        <div class="field">
+          <div class="field-text">
+            <b>Packs folder</b>
+            <small>Every pack in this folder and its subfolders is picked up on scan.</small>
+            <code id="setIn">&mdash;</code>
+          </div>
+          <button class="btn small ghost" data-folder="input">Change</button>
+        </div>
+        <div class="field">
+          <div class="field-text">
+            <b>Finished files</b>
+            <small>Built .indies files are written here.</small>
+            <code id="setOut">&mdash;</code>
+          </div>
+          <button class="btn small ghost" data-folder="output">Change</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <span class="eyebrow">02 / Build</span>
+          <h2>What goes inside the file</h2>
+        </div>
+        <label class="field">
+          <div class="field-text">
+            <b>Fetch missing artwork</b>
+            <small>When a pack has no cover, look for one online and embed it.</small>
+          </div>
+          <input type="checkbox" id="optCovers">
+          <span class="switch"></span><small class="sw-lab"></small>
+        </label>
+        <label class="field">
+          <div class="field-text">
+            <b>Embed song preview</b>
+            <small>A short clip of the track, so it can be listened to before playing.</small>
+          </div>
+          <input type="checkbox" id="optPreview">
+          <span class="switch"></span><small class="sw-lab"></small>
+        </label>
+        <div class="field">
+          <div class="field-text">
+            <b>Audio quality</b>
+            <small>Lower means smaller files, higher means cleaner sound.</small>
+          </div>
+          <div class="slider">
+            <div class="slider-wrap"><small>Small</small>
+              <input type="range" id="optQuality" min="40" max="90" step="5">
+              <small>Clean</small>
+            </div>
+            <output id="optQualityOut">60% · Balanced</output>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel about">
+        <div class="panel-head">
+          <span class="eyebrow">03 / About</span>
+          <h2>Indies Builder <span id="aboutVersion">1.4.0</span></h2>
+        </div>
+        <p>A small tool for one job: turning custom song packs into .indies files that Smash Drums plays as they are.</p>
+        <ul class="about-list">
+          <li><b>Accepted input.</b> CON, RB3CON, SNG, ZIP, RAR, 7Z, plain folders, OGG / OPUS / MP3 / FLAC audio, MIDI and .chart notes.</li>
+          <li><b>Not accepted.</b> DRM-locked store downloads (encrypted PS3 files) and packs without any chart or audio.</li>
+          <li><b>One song, one file.</b> A pack with several songs produces one .indies file for each of them.</li>
+          <li><b>Unofficial.</b> Not affiliated with Harmonix or the makers of Smash Drums.</li>
+        </ul>
+      </div>
+
+      <div class="panel credits">
+        <div class="panel-head">
+          <span class="eyebrow">04 / Credits &amp; Community</span>
+          <h2>Author &amp; community</h2>
+          <p class="note">One person builds and maintains this tool. Bug reports, broken packs and ideas are always welcome.</p>
+        </div>
+        <div class="credit-row">
+          <a class="credit-tile" href="https://github.com/rafalbrzozow-cyber" data-url="https://github.com/rafalbrzozow-cyber">
+            <span class="tile-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5.01 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg></span>
+            <span class="tile-copy"><b>Rafał Brzozowski</b><i>github.com/rafalbrzozow-cyber</i></span>
+            <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </a>
+          <a class="credit-tile" href="mailto:rafalbrzozow@gmail.com" data-url="mailto:rafalbrzozow@gmail.com">
+            <span class="tile-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m3.8 6.6 8.2 6 8.2-6"/></svg></span>
+            <span class="tile-copy"><b>Email</b><i>rafalbrzozow@gmail.com</i></span>
+            <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+          </a>
+        </div>
+        <a class="discord discord-wide" href="https://discord.smashdrums.com" data-url="https://discord.smashdrums.com">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.3.6a14 14 0 0 0-6.6 0L8.4 3a19 19 0 0 0-4.7 1.4C.8 9.1-.1 13.7.3 18.2a19 19 0 0 0 5.7 2.9l.9-1.5a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11 0l.5.4c-.6.4-1.2.7-1.9.9l.9 1.5a19 19 0 0 0 5.7-2.9c.5-5.2-.8-9.8-3.7-13.8ZM8.3 15.5c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
+          <span class="discord-copy"><i>Share packs, ask for help</i><b>Smash Drums community on Discord</b></span>
+          <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- PLAYER -->
+    <audio id="plAudio" preload="metadata"></audio>
+    <div class="player" id="player" hidden>
+      <div class="pl-art" id="plArt"><span id="plInitials">AB</span><img alt=""></div>
+      <div class="pl-body">
+        <div class="pl-line">
+          <b id="plTitle">&mdash;</b>
+          <span class="pl-clock"><i id="plNow">0:00</i>/<span id="plLen">0:00</span></span>
+        </div>
+        <input type="range" id="plSeek" min="0" max="1000" value="0">
+      </div>
+      <button class="pl-toggle" id="plToggle" title="Play / pause">
+        <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19 12 7 19.5z"/></svg>
+        <svg class="ic-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/></svg>
+      </button>
+      <button class="pl-close" id="plClose" title="Close player">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+  </main>
+</div>
+
+<!-- FOLDER PICKER -->
+<div class="modal" id="picker" hidden>
+  <div class="modal-card">
+    <header>
+      <div>
+        <span class="eyebrow">Folder</span>
+        <h3 id="pickerTitle">Choose a folder</h3>
+      </div>
+      <button class="btn small ghost" id="pickerUp">Up one level</button>
+    </header>
+    <div class="crumbs" id="pickerCrumbs"></div>
+    <div class="folders" id="pickerList"></div>
+    <footer>
+      <span class="path" id="pickerPath"></span>
+      <span class="run-row">
+        <button class="btn small ghost" id="pickerCancel">Cancel</button>
+        <button class="cta small" id="pickerOk"><span>USE THIS FOLDER</span></button>
+      </span>
+    </footer>
+  </div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>//__JS__</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
-// Warstwa dzwiekowa oparta na libogg + libvorbis (kompilowane statycznie).
-// Dzieki temu program nie potrzebuje zadnego zewnetrznego narzedzia.
+// Audio layer on top of libogg + libvorbis, linked statically.
+// That way the program needs no external tools.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,7 +7,7 @@
 #include <vorbis/vorbisfile.h>
 #include <vorbis/vorbisenc.h>
 
-// Odczyt calego pliku Ogg Vorbis do pamieci jako float (przeplecione kanaly).
+// Read the whole Ogg Vorbis file into memory as float samples (interleaved).
 int ind_decode_ogg(const char *path, float **out_samples, long *out_frames,
                    int *out_channels, int *out_rate, int *out_gaps) {
     OggVorbis_File vf;
@@ -18,11 +18,11 @@ int ind_decode_ogg(const char *path, float **out_samples, long *out_frames,
 
     int channels = vi->channels;
     int rate = vi->rate;
-    long capacity = (long)rate * channels * 600; // do 10 minut
+    long capacity = (long)rate * channels * 600; // up to 10 minutes
     float *buf = (float *)malloc(sizeof(float) * (size_t)capacity);
     if (!buf) { ov_clear(&vf); return 3; }
 
-    long total = 0; // w probkach na kanal
+    long total = 0; // in samples per channel
     int bs = 0;
     int gaps = 0;
     for (;;) {
@@ -30,7 +30,7 @@ int ind_decode_ogg(const char *path, float **out_samples, long *out_frames,
         long got = ov_read_float(&vf, &pcm, 4096, NULL);
         if (got == 0) break;
         if (got < 0) {
-            // uszkodzony fragment albo przerwa - pomijamy i jedziemy dalej
+            // damaged fragment or gap - skip it and keep going
             gaps++;
             if (gaps > 200) break;
             continue;
@@ -59,7 +59,7 @@ int ind_decode_ogg(const char *path, float **out_samples, long *out_frames,
     return 0;
 }
 
-// Zapis probek float do pliku Ogg Vorbis (jakosc 0..1).
+// Write float samples to an Ogg Vorbis file (quality 0..1).
 int ind_encode_ogg(const char *path, const float *samples, long frames,
                    int channels, int rate, float quality) {
     vorbis_info vi;
@@ -97,7 +97,7 @@ int ind_encode_ogg(const char *path, const float *samples, long frames,
         return 2;
     }
 
-    // Naglowki musza trafic na osobne strony.
+    // Headers must land on their own pages.
     while (ogg_stream_flush(&os, &og)) {
         fwrite(og.header, 1, (size_t)og.header_len, f);
         fwrite(og.body, 1, (size_t)og.body_len, f);

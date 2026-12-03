@@ -1,54 +1,105 @@
-# Przerabiacz paczek na pliki .indies
+# Indies Builder
 
-Program bierze paczki piosenek (te, które użytkownik sam ściągnął) i zamienia je na gotowe pliki
-`.indies`, które gra czyta od razu — bez ręcznego klikania i bez dodatkowych programów.
+**Turn custom song packs into `.indies` files that Smash Drums plays as they are.**
 
-## Jak używać (najprościej)
+Indies Builder is a small Windows app for one job: you download a song pack, drop it on the
+program, and get a finished song file for the game. No command lines, no audio editing, no
+manual conversion steps. Music, drum notes, difficulties, artwork and the song preview are
+all packed in for you — one song in, one `.indies` file out.
 
-1. Pobierz `IndiesBuilder.exe` (z zakładki *Releases*).
-2. Wrzuć program do jednego folderu z paczkami.
-3. Uruchom go dwukrotnym kliknięciem.
-4. Program sam tworzy obok siebie dwa foldery:
-   - `DO_ZROBIENIA` — tutaj wkładasz paczki (pliki `.rb3con`, `.zip` albo rozpakowane foldery),
-   - `GOTOWE` — tutaj pojawiają się gotowe pliki `.indies`.
-5. Uruchom program ponownie po wrzuceniu paczek. Pliki `.indies` przenieś do gry.
+![The Build tab](docs/img/window-build.png)
 
-Można też przeciągnąć paczkę (albo kilka paczek) na ikonę programu — wtedy gotowy plik
-zapisze się w tym samym folderze, w którym leży paczka.
+## What it does
 
-## Co program robi w środku
+- **Reads the packs you already have** — folders, ZIP, RAR, 7z, `.sng`, and console packs
+  (`.con`, `.rb3con`), including ones with locked audio.
+- **Mixes the song for you** — instrument tracks are blended into one stereo track, with
+  headroom so nothing clips.
+- **Builds all four difficulties** — Easy, Normal, Hard and Extreme, generated from the
+  notes in the pack. A pack with only one chart still gets all four.
+- **Splits the song into sections** — intro, verse, chorus and so on, so the game's stage
+  lights have something to follow.
+- **Adds artwork** — from the pack first, then from the internet, then drawn by the app.
+- **Adds a short preview** — the clip the game plays on the song list (can be turned off).
+- **Works offline** — the network is only used to look up missing cover art.
+- **Remembers its work** — already-built songs are skipped, so a second run is instant.
 
-- wyciąga z paczki dźwięk i nuty,
-- składa ścieżki (perkusja, bas, gitary, wokal) w jeden utwór stereo i pilnuje, żeby nie trzeszczał,
-- zamienia nuty na cztery poziomy trudności,
-- dodaje sekcje utworu (zwrotka, refren itd.),
-- robi okładkę: jeśli paczka jej nie ma, pobiera ją z internetu, a gdy się nie uda — rysuje własną,
-- dokłada krótką zapowiedź utworu,
-- pakuje wszystko w jeden plik `.indies`.
+## Quick start
 
-Jeden utwór to zwykle 2–3 sekundy pracy.
+1. Download `IndiesBuilder.exe` from the [Releases page](https://github.com/rafalbrzozow-cyber/Indies-Builder/releases) (or build it yourself — see below).
+2. Run it. It creates a `PACKS` folder and an `OUTPUT` folder next to the program.
+3. Put your packs in `PACKS` — or just drag a pack or a whole folder onto the window.
+4. Press **BUILD ALL**. One song usually takes 2–4 seconds.
+5. Copy the finished files from `OUTPUT` to the folder your game reads custom songs from.
 
-## Czego program nie zrobi
+Want packs and finished files somewhere else? Click the **Source** or **Output** card at the
+top of the window, or use **Settings → Change**. The app remembers your choice.
 
-- Nie pobiera paczek — zakupione/ściągnięte paczki wkłada użytkownik.
-- Nie przerobi paczek z zabezpieczonym dźwiękiem (program wypisze wtedy czytelną informację).
-  Potrzebna jest wersja paczki z normalnym dźwiękiem.
+Full instructions, screenshots and troubleshooting: **[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md)**.
 
-## Budowanie ze źródeł (dla ciekawskich)
+## Where the files land
 
-Potrzebne: Go 1.22+, kompilator C (MinGW/MSYS2, np. `gcc`) oraz biblioteki libogg i libvorbis.
+| Folder | What is in it |
+| --- | --- |
+| `PACKS` (Source) | the packs you drop in; it is only read, never changed |
+| `OUTPUT` (Output) | the finished `.indies` files, ready to copy to your headset |
+
+Both folders can be pointed anywhere on your disk. Nothing is ever moved or deleted from
+your packs folder.
+
+## Supported packs
+
+| Pack type | Example |
+| --- | --- |
+| A plain song folder | `Sonne\` |
+| ZIP archive | `Sonne.zip` |
+| RAR archive | `Sonne.rar` |
+| 7z archive | `Sonne.7z` |
+| `.sng` file (Clone Hero, YARG, Rock Band 3) | `Sonne.sng` |
+| Console pack | `song.con`, `song.rb3con` |
+
+Audio can be OGG, OPUS, MP3 or FLAC; notes can be MIDI or `.chart`. Packs from Clone Hero,
+YARG, Phase Shift, Guitar Hero III / World Tour, Rock Band 1–3 and The Beatles: Rock Band
+are recognised. A pack that holds a whole album produces one file per song.
+
+## Screenshots
+
+| Build | Library | Settings |
+| --- | --- | --- |
+| ![Build tab](docs/img/window-build.png) | ![Library tab](docs/img/window-library.png) | ![Settings tab](docs/img/window-settings.png) |
+
+## Two versions
+
+| File | What it is for |
+| --- | --- |
+| `IndiesBuilder.exe` | the normal window version |
+| `IndiesBuilder-cli.exe` | the same tool in a command window, for scripts and batch jobs |
+
+## Building from source
+
+Requirements: Go 1.21+, MinGW-w64 (gcc), CMake and Ninja.
 
 ```
-# w folderze projektu
 powershell -ExecutionPolicy Bypass -File build_win.ps1
 ```
 
-Skrypt sam pobierze i zbuduje biblioteki dźwiękowe do folderu `_libs`, a potem zbuduje
-`IndiesBuilder.exe`.
+The script fetches and builds the audio libraries (Vorbis/Opus, kept in `_libs`), prepares
+the app icon, and produces both programs in the repository root. Tests: `go test ./...`.
 
-Ręcznie:
+## Credits
 
-```
-export CGO_ENABLED=1 CC=gcc
-go build -o IndiesBuilder.exe .
-```
+Made by **Rafał Brzozowski**.
+
+- GitHub: <https://github.com/rafalbrzozow-cyber>
+- Email: <mailto:rafalbrzozow@gmail.com>
+- Smash Drums community Discord: <https://discord.smashdrums.com>
+
+Bug reports, broken packs and ideas are always welcome. The Sources tab in the app lists
+places to find custom packs.
+
+## Trademarks
+
+This is an **unofficial** project. It is **not affiliated with Harmonix** or with the makers
+of Smash Drums. Game names, logos and artwork belong to their owners and are used only so the
+app looks at home next to the game it was made for. The code is licensed under the terms in
+[LICENSE](LICENSE).

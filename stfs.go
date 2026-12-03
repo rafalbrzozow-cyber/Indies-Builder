@@ -1,7 +1,7 @@
 package main
 
-// Czytnik paczek konsolowych Rock Banda (pliki .rb3con / .con).
-// Format: naglowek, potem bloki, co 170 blokow dodatkowe bloki kontrolne.
+// Reader for console song packs (.rb3con / .con files).
+// Layout: header, then data blocks; every 170 blocks come extra hash blocks.
 
 import (
 	"encoding/binary"
@@ -18,28 +18,29 @@ type stfsFile struct {
 	Start int
 	Size  int
 	IsDir bool
-	Path  int // numer wpisu folderu nadrzednego
+	Path  int // index of the parent folder entry
 }
 
 type stfsPack struct {
 	raw    []byte
 	base   int
+	layout int // 0 = standard (one hash block per 170 data blocks), 1 = older variant
 	files  []stfsFile
 	byName map[string]stfsFile
 }
 
-// Otwiera plik paczki konsolowej.
+// openStfs opens a console song pack.
 func openStfs(path string) (*stfsPack, error) {
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
 	if len(raw) < 0x400 {
-		return nil, errors.New("plik jest za maly, to nie jest paczka Rock Banda")
+		return nil, errors.New("the file is too small to be a console pack")
 	}
 	magic := string(raw[:4])
 	if magic != "CON " && magic != "LIVE" && magic != "PIRS" {
-		return nil, fmt.Errorf("to nie jest paczka Rock Banda (naglowek %q)", strings.TrimSpace(magic))
+		return nil, fmt.Errorf("this is not a console pack (header %q)", strings.TrimSpace(magic))
 	}
 
 	p := &stfsPack{raw: raw, byName: map[string]stfsFile{}}
@@ -47,7 +48,7 @@ func openStfs(path string) (*stfsPack, error) {
 	headerSize := int(binary.BigEndian.Uint32(raw[0x340:0x344]))
 	base := (headerSize + 0xFFF) &^ 0xFFF
 	if base >= stfsBlock {
-		base += stfsBlock // bloki kontrolne tuz po naglowku
+		base += stfsBlock // hash blocks right after the header
 	}
 	p.base = base
 
@@ -59,7 +60,7 @@ func openStfs(path string) (*stfsPack, error) {
 
 	table := p.readBlocks(tableBlock, count*stfsBlock)
 	if len(table) < 0x40 {
-		return nil, errors.New("nie mozna odczytac spisu plikow w paczce")
+		return nil, errors.New("could not read the file table from the pack")
 	}
 
 	for i := 0; i+0x40 <= len(table); i += 0x40 {
@@ -106,9 +107,20 @@ func (p *stfsPack) fullPath(index int) string {
 	return strings.Join(parts, "/")
 }
 
-// Wylicza polozenie bloku danych (z pominieciem blokow kontrolnych).
+// blockOffset locates a data block, skipping the hash blocks.
+// Standard layout: one hash block sits before the first data block, and one
+// more after every 170 data blocks. Older variant: two blocks before the first
+// data block and two after every 170.
 func (p *stfsPack) blockOffset(n int) int {
-	return p.base + (n+2*(n/170))*stfsBlock
+	extra := n / 170
+	if p.layout == 0 {
+		if n >= 170 {
+			extra++
+		}
+	} else {
+		extra = 2 * extra
+	}
+	return p.base + (n+extra)*stfsBlock
 }
 
 func (p *stfsPack) readBlocks(n, length int) []byte {
@@ -140,4 +152,38 @@ func (p *stfsPack) read(f stfsFile) []byte {
 		data = data[:f.Size]
 	}
 	return data
+}
+
+// moggStream extracts a clean audio stream from a .mogg file. It tries both
+// known block layouts, and if neither yields a clean stream it repairs it
+// page by page.
+func (p *stfsPack) moggStream(f stfsFile) ([]byte, error) {
+	var lastErr error
+	for _, layout := range []int{0, 1} {
+		p.layout = layout
+		payload := p.read(f)
+		ogg, err := oggFromMogg(payload)
+		if err != nil && len(payload) >= 20 && payload[0] >= 11 {
+			// Rock Band 3: the stream is encrypted. Try to decrypt it.
+			if plain, derr := rbmoggDecrypt(payload); derr == nil {
+				ogg, err = oggFromMogg(plain)
+			}
+		}
+		if err != nil {
+			lastErr = err
+			continue
+		}
+		pages, bad := auditOgg(ogg)
+		if pages > 0 && bad == 0 {
+			return ogg, nil
+		}
+		if fixed, fpages, fbad, ferr := repairOgg(ogg); ferr == nil && fpages > 0 && fbad == 0 {
+			return fixed, nil
+		}
+		lastErr = fmt.Errorf("the audio in this pack is damaged (broken fragments: %d of %d)", bad, pages)
+	}
+	if lastErr == nil {
+		lastErr = errors.New("could not read the audio from this pack")
+	}
+	return nil, lastErr
 }

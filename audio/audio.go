@@ -15,13 +15,13 @@ import (
 	"unsafe"
 )
 
-// Track to odczytany dzwiek: probki przeplecione kanalami, wartosci -1..1.
+// Track holds decoded audio: interleaved samples in the -1..1 range.
 type Track struct {
 	Samples  []float32
 	Channels int
 	Rate     int
 	Frames   int
-	Gaps     int // ile razy dzwiek mial uszkodzony fragment
+	Gaps     int // number of damaged fragments met
 }
 
 func DecodeOgg(path string) (*Track, error) {
@@ -33,7 +33,7 @@ func DecodeOgg(path string) (*Track, error) {
 	var channels, rate, gaps C.int
 	rc := C.ind_decode_ogg(cpath, &buf, &frames, &channels, &rate, &gaps)
 	if rc != 0 {
-		return nil, fmt.Errorf("nie mozna odczytac dzwieku (kod %d)", int(rc))
+		return nil, fmt.Errorf("could not read the audio (code %d)", int(rc))
 	}
 	defer C.free(unsafe.Pointer(buf))
 
@@ -48,7 +48,7 @@ func DecodeOgg(path string) (*Track, error) {
 
 func (t *Track) EncodeOgg(path string, quality float32) error {
 	if t.Channels < 1 || t.Frames < 1 {
-		return errors.New("brak probek do zapisania")
+		return errors.New("nothing to write: the track has no audio samples")
 	}
 	cpath := C.CString(path)
 	defer C.free(unsafe.Pointer(cpath))
@@ -56,12 +56,12 @@ func (t *Track) EncodeOgg(path string, quality float32) error {
 	rc := C.ind_encode_ogg(cpath, (*C.float)(unsafe.Pointer(&t.Samples[0])),
 		C.long(t.Frames), C.int(t.Channels), C.int(t.Rate), C.float(quality))
 	if rc != 0 {
-		return fmt.Errorf("nie mozna zapisac dzwieku (kod %d)", int(rc))
+		return fmt.Errorf("could not write the audio (code %d)", int(rc))
 	}
 	return nil
 }
 
-// MixStereo sumuje wybrane pary kanalow w jeden stereo utwor i pilnuje, zeby nic nie przesterowalo.
+// MixStereo sums the given channel pairs into one stereo track and keeps it from clipping.
 func (t *Track) MixStereo(pairs [][2]int, gain float32) *Track {
 	if len(pairs) == 0 || t.Channels < 2 {
 		return t
@@ -83,7 +83,7 @@ func (t *Track) MixStereo(pairs [][2]int, gain float32) *Track {
 	return mixed
 }
 
-// limit lagodnie sciska glosniejsze fragmenty, zeby nie trzeszczalo.
+// limit gently squeezes loud passages so nothing crackles.
 func (t *Track) limit(ceiling float32) {
 	var peak float32
 	for _, v := range t.Samples {

@@ -217,6 +217,18 @@ func looksLikePack(dir string) bool {
 
 // openFolder shows a folder in the system file manager. When the path points
 // to a file, the folder opens with that file selected.
+// openExternal hands a link (http, https, mailto) to the default system handler
+// so it opens in the user's real browser or mail app, never inside the window.
+func openExternal(url string) {
+	if url == "" {
+		return
+	}
+	switch {
+	case strings.HasPrefix(url, "http://"), strings.HasPrefix(url, "https://"), strings.HasPrefix(url, "mailto:"):
+		_ = exec.Command("rundll32", "url.dll,FileProtocolHandler", url).Start()
+	}
+}
+
 func openFolder(path string) {
 	if path == "" {
 		return

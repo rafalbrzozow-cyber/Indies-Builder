@@ -1,59 +1,70 @@
-# Historia zmian
+# Changelog
 
-## 1.3 — grudzień 2026
+All notable changes to Indies Builder, newest first.
 
-- Naprawione utwory, które w grze zawieszały się albo nie chciały się wczytać —
-  dotyczyło to m.in. „Don't Go In The Forest” i „The Dirt I'm Buried In”.
-  Program uzupełnia teraz wszystko, czego gra wymaga, nawet gdy paczka miała
-  tylko jedną trudność:
-  - wszystkie cztery poziomy trudności są zawsze wypełnione (łatwy, normalny,
-    trudny, ekstremalny),
-  - mapa tempa kończy się kilkanaście uderzeń za ostatnią nutą, na pełnych
-    uderzeniach — wcześniej kończyła się w połowie ułamka i gra gubiła rytm
-    albo stawała w miejscu,
-  - każda piosenka dostaje fazy (wstęp, refren, zakończenie), bez których gra
-    nie ma czego pokazać w świetle i potrafi się zablokować,
-  - dźwięk jest zawsze wskazany w opisie utworu, więc gra nie szuka go po omacku,
-  - okładka jest zawsze kwadratowym obrazkiem 500×500 w formacie PNG — wcześniej
-    zdjęcie z paczki trafiało tam jako JPEG i grała zawieszała wczytywanie,
-  - zapowiedź utworu ma dokładnie 12 sekund, jest mono i w standardowej jakości.
-- Nuty są wyrównywane do siatki szesnastki, bez duplikatów, najwyżej dwie
-  jednocześnie i bez lawiny hi-hatu — czyli tak, jak da się zagrać na bębnach.
-- Trudniejsze i łatwiejsze poziomy powstają automatycznie z najbardziej
-  szczegółowego poziomu, jeśli paczka miała tylko jeden.
-- Poprawione poziomy „łatwy” w paczkach, które dotąd go nie miały.
+## Unreleased
 
-## 1.2 — grudzień 2026
+- **New desktop interface.** A single window with four tabs — Build, Library, Sources and
+  Settings — a queue of track cards, a live activity log and a preview player.
+- **Dark theme.** A new look built around Smash Drums colours: dark background, gold accents
+  and artwork on every card.
+- **Inline audio decoding.** Vorbis and Opus decoding is now part of the app, so separate
+  Vorbis/Opus tools no longer have to be installed alongside it.
+- **Batch builds.** Drop a pack, a folder or a whole archive and build everything at once,
+  with a progress bar, a counter and a **Stop** button.
+- **English interface.** All buttons, statuses and messages are in English.
 
-- Obsługa plików `.sng` (nowy format paczek z Clone Hero, YARG i Rock Band 3) —
-  także wtedy, gdy leżą w środku ZIP-a.
-- Opis utworu czytany także z pliku `song.yml` (paczki YARG), gdy nie ma `song.ini`.
-- Archiwum z całą płytą (kilka utworów w podfolderach albo kilka plików `.sng`)
-  daje teraz tyle gotowych plików, ile jest utworów — zamiast jednego losowego.
-- Dwie piosenki o tej samej nazwie nie nadpisują już siebie nawzajem.
-- Śmieci systemowe z Maca (`__MACOSX`, pliki z kropką) nie psują rozpoznawania utworu.
-- Paczki z Rock Band 3 (także te z zaszyfrowanym dźwiękiem) są teraz odczytywane
-  i zamieniane na gotowe utwory — wcześniej program je pomijał.
-- Paczki z PlayStation 3 (pliki `.edat`) mają jasną wskazówkę, skąd wziąć wersję,
-  która zadziała.
+## 1.3 — December 2026
 
-## 1.1 — grudzień 2026
+- Fixed songs that froze the game or refused to load — among them "Don't Go In The Forest"
+  and "The Dirt I'm Buried In". The app now fills in everything the game expects, even when
+  a pack had only one difficulty:
+  - all four difficulties are always filled (Easy, Normal, Hard, Extreme),
+  - the tempo map ends several beats after the last note, on whole beats — it used to stop
+    mid-fraction, which made the game lose the beat or stall,
+  - every song gets phases (intro, chorus, ending); without them the game has nothing to show
+    in its lighting and can lock up,
+  - the audio is always named in the song description, so the game never has to guess,
+  - the cover is always a square 500×500 PNG — a JPEG from the pack used to stall loading,
+  - the song preview is exactly 12 seconds, mono, at standard quality.
+- Notes are aligned to a sixteenth-note grid, without duplicates, at most two at a time and
+  without a flood of hi-hats — in other words, playable on drums.
+- Harder and easier difficulties are generated automatically from the most detailed chart
+  when a pack only had one.
+- Fixed easy charts in packs that did not have one.
 
-- Nowy wygląd w barwach Smash Drums: ciemne tło, złote akcenty, kolorowe plakietki
-  i plakat w karcie kolejki.
-- Pełne polskie nazwy przycisków, statusów i komunikatów.
-- Pasek postępu z licznikiem „3 z 10 utworów” i wyraźny przycisk **Zatrzymaj**.
-- Czwarta statystyka na karcie kolejki: ile paczek czeka w kolejce.
-- Zakładka **Biblioteka**: kafelki z okładkami, wyszukiwanie i odtwarzacz zapowiedzi.
-- Zakładka **Ustawienia**: foldery, okładki z internetu, zapowiedź utworu, jakość dźwięku.
-- Paczki z zabezpieczonym dźwiękiem są pomijane z czytelnym wyjaśnieniem zamiast błędu.
-- Program zapamiętuje gotowe utwory, więc ponowne uruchomienie nie przetwarza ich od nowa.
-- Zapamiętuje też paczki z zabezpieczonym dźwiękiem i pokazuje je od razu jako pominięte.
-- Jedno okno programu: drugie kliknięcie w ikonę przywołuje otwarte okno, a upuszczone
-  pliki trafiają do tej samej listy.
+## 1.2 — December 2026
 
-## 1.0 — listopad 2026
+- Support for `.sng` files (the newer pack format from Clone Hero, YARG and Rock Band 3),
+  including `.sng` files inside a ZIP.
+- Song details are also read from `song.yml` (YARG packs) when there is no `song.ini`.
+- An archive holding a whole album (several songs in subfolders, or several `.sng` files) now
+  produces one file per song instead of one random file.
+- Two songs with the same name no longer overwrite each other.
+- Mac system junk (`__MACOSX`, dot-files) no longer breaks song detection.
+- Rock Band 3 packs — including those with encrypted audio — are now read and converted;
+  previously they were skipped.
+- PlayStation 3 packs (`.edat` files) now come with clear advice on where to get a version
+  that works.
 
-- Pierwsza wersja: zamiana paczek (folder, ZIP, RAR, 7z, paczki z konsoli) na pliki `.indies`.
-- Cztery poziomy trudności, podział na części utworu, okładka i zapowiedź.
-- Wersja okienkowa i wersja dla skryptów (`IndiesBuilder-cli.exe`).
+## 1.1 — December 2026
+
+- New look in Smash Drums colours: dark background, gold accents, coloured badges and a
+  poster in the queue card.
+- Full Polish names for buttons, statuses and messages. *(Since replaced by the English
+  interface.)*
+- A progress bar with a "3 of 10 songs" counter and a clear **Stop** button.
+- A fourth stat on the queue card: how many packs are waiting.
+- **Library** tab: tiles with cover art, search and a preview player.
+- **Settings** tab: folders, covers from the internet, song preview, audio quality.
+- Packs with locked audio are skipped with a readable explanation instead of an error.
+- The app remembers finished songs, so a second run does not redo them.
+- It also remembers packs with locked audio and shows them as skipped straight away.
+- One window only: clicking the icon again brings the open window forward, and dropped files
+  land in the same list.
+
+## 1.0 — November 2026
+
+- First version: turns packs (folder, ZIP, RAR, 7z, console packs) into `.indies` files.
+- Four difficulties, song sections, cover art and a song preview.
+- A window version and a version for scripts (`IndiesBuilder-cli.exe`).
