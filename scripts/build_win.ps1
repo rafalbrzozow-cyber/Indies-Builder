@@ -50,22 +50,36 @@ $pickCC = @()
 if ($env:CMAKE_C_COMPILER) { $pickCC += "-DCMAKE_C_COMPILER=$env:CMAKE_C_COMPILER" }
 if ($env:CMAKE_CXX_COMPILER) { $pickCC += "-DCMAKE_CXX_COMPILER=$env:CMAKE_CXX_COMPILER" }
 
+# These library sources are old and ask for a very old CMake. Current CMake
+# refuses that unless it is told to keep the old behaviour.
+$policy = "-DCMAKE_POLICY_VERSION_MINIMUM=3.5"
+
+function Invoke-CMake([string[]]$cmd) {
+    & cmake @cmd
+    if ($LASTEXITCODE -ne 0) {
+        throw "CMake failed: cmake $($cmd -join ' ')"
+    }
+}
+
 $oggBuild = Join-Path $libs "build-ogg"
 if (-not (Test-Path (Join-Path $oggBuild "libogg.a"))) {
     Write-Host "Building libogg..."
-    cmake -S $oggSrc -B $oggBuild -G Ninja -DCMAKE_BUILD_TYPE=Release @pickCC
-    cmake --build $oggBuild
+    $oggArgs = @("-S", $oggSrc, "-B", $oggBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", $policy) + $pickCC
+    Invoke-CMake $oggArgs
+    Invoke-CMake @("--build", $oggBuild)
+}
+# libvorbis looks for ogg's headers and library in installed fashion, so the
+# built library has to be laid out that way next to its build folder.
+if (-not (Test-Path (Join-Path $oggBuild "include\ogg\ogg.h"))) {
+    Invoke-CMake @("--install", $oggBuild, "--prefix", $oggBuild)
 }
 
 $vorBuild = Join-Path $libs "build-vorbis"
 if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
     Write-Host "Building libvorbis..."
-    cmake -S $vorSrc -B $vorBuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGG_ROOT=$oggBuild @pickCC
-    cmake --build $vorBuild
-    if (-not (Test-Path (Join-Path $vorBuild "lib"))) {
-        New-Item -ItemType Directory -Force -Path (Join-Path $vorBuild "lib") | Out-Null
-    }
-    cmake --install $vorBuild --prefix $vorBuild
+    $vorArgs = @("-S", $vorSrc, "-B", $vorBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOGG_ROOT=$oggBuild", $policy) + $pickCC
+    Invoke-CMake $vorArgs
+    Invoke-CMake @("--build", $vorBuild)
 }
 
 if ($LibsOnly) {
