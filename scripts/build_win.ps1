@@ -4,10 +4,13 @@
 #   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -LdFlags "-X main.AppVersion=1.3.0"
 # Audio libraries only, without building the program (tests need them first):
 #   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -LibsOnly
+# Run the tests once the audio libraries are in place, before building:
+#   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -RunTests
 
 param(
     [string]$LdFlags = "",
-    [switch]$LibsOnly
+    [switch]$LibsOnly,
+    [switch]$RunTests
 )
 
 $ErrorActionPreference = "Stop"
@@ -68,6 +71,16 @@ if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
 if ($LibsOnly) {
     Write-Host "Audio libraries ready."
     exit 0
+}
+
+# The tests compile the same code as the build, including the audio part that
+# needs the libraries above, so they only make sense once those are in place.
+if ($RunTests) {
+    Write-Host "Running tests..."
+    go test ./...
+    if ($LASTEXITCODE -ne 0) {
+        throw "Tests failed."
+    }
 }
 
 # Program icon: the resource file Windows needs is made from icon.ico in the

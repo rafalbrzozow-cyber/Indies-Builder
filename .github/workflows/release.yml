@@ -64,26 +64,15 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building version $version"
 
-      # The audio part is written in C and needs the libraries and headers the
-      # build script fetches; without them the tests cannot compile.
-      - name: Audio libraries
-        shell: pwsh
-        env:
-          CMAKE_C_COMPILER: gcc
-          CMAKE_CXX_COMPILER: g++
-        run: ./scripts/build_win.ps1 -LibsOnly
-
-      - name: Tests
-        shell: pwsh
-        run: go test ./...
-
-      - name: Build the programs
+      # Tests run inside the script: they compile the audio part too, which
+      # only works once its C libraries are built.
+      - name: Test and build the programs
         shell: pwsh
         env:
           CMAKE_C_COMPILER: gcc
           CMAKE_CXX_COMPILER: g++
         run: |
-          ./scripts/build_win.ps1 -LdFlags "-X main.AppVersion=${{ steps.ver.outputs.version }}"
+          ./scripts/build_win.ps1 -RunTests -LdFlags "-X main.AppVersion=${{ steps.ver.outputs.version }}"
           ./IndiesBuilder-cli.exe -v
 
       - name: Release
