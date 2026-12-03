@@ -15,9 +15,11 @@ import (
 	"time"
 )
 
-const version = "1.4"
-
 func main() {
+	// The copy left behind by the last update can only be deleted now — while
+	// it was running the system kept it locked.
+	cleanOldCopy()
+
 	// The window version of the program (no console) always opens the window.
 	// Files passed at start — for example dropped on the program icon — go
 	// straight into the queue, so the user can see the progress.
@@ -84,7 +86,7 @@ func runCLI(args []string) int {
 	uiDump := fs.String("ui-dump", "", "save the window page to a file and exit (appearance check)")
 
 	fs.Usage = func() {
-		fmt.Printf("Indies Builder %s\n\n", version)
+		fmt.Printf("Indies Builder %s\n\n", AppVersion)
 		fmt.Println("Usage: IndiesBuilder.exe [options] [packs...]")
 		fmt.Println("\nWith no packs given, the program converts everything from the configured packs folder.")
 		fmt.Println("A pack is a folder, a .zip, .rar or .7z file, or a console pack (.con / .rb3con).")
@@ -95,7 +97,7 @@ func runCLI(args []string) int {
 		return 2
 	}
 	if *show {
-		fmt.Println("Indies Builder", version)
+		fmt.Println("Indies Builder", AppVersion)
 		return 0
 	}
 	if *uiDump != "" {

@@ -1,0 +1,91 @@
+name: Release
+
+# Pushing a tag like v1.4.0 builds the Windows programs and attaches them to
+# the release. "Run workflow" does the same from a branch and creates the tag.
+# The updater inside the program downloads IndiesBuilder.exe from the newest
+# release, so both programs are always attached as plain files.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version number to stamp (for example 1.4.1)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+          cache: true
+
+      # gcc is what the program links against (WebView2 shell); cmake and ninja
+      # build the audio libraries the same script fetches.
+      - name: Tools (gcc, cmake, ninja)
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+          path-type: inherit
+
+      - name: Read the version
+        id: ver
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=""
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if [[ -z "$version" ]]; then
+            version="${{ inputs.version }}"
+          fi
+          if [[ -z "$version" ]]; then
+            echo "No version given." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Building version $version"
+
+      - name: Tests
+        shell: pwsh
+        run: go test ./...
+
+      - name: Build the programs
+        shell: pwsh
+        env:
+          CMAKE_C_COMPILER: gcc
+          CMAKE_CXX_COMPILER: g++
+        run: |
+          ./scripts/build_win.ps1 -LdFlags "-X main.AppVersion=${{ steps.ver.outputs.version }}"
+          ./IndiesBuilder-cli.exe -v
+
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.version }}
+          name: Indies Builder ${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            IndiesBuilder.exe
+            IndiesBuilder-cli.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

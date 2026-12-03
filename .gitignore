@@ -1,3 +1,6 @@
+# tool and editor leftovers
+.hermes/
+
 # working folders and test output
 _test/
 PACKS/
@@ -5,12 +8,14 @@ OUTPUT/
 spike/
 *.indies
 
-# audio libraries (fetched by build_win.ps1)
+# audio libraries (fetched by scripts/build_win.ps1)
 _libs/
 
 # binaries and release packages
 *.exe
 *.exe~
+*.old
+*.new
 dist/
 release/
 rsrc_windows_amd64.syso

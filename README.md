@@ -80,11 +80,15 @@ are recognised. A pack that holds a whole album produces one file per song.
 Requirements: Go 1.21+, MinGW-w64 (gcc), CMake and Ninja.
 
 ```
-powershell -ExecutionPolicy Bypass -File build_win.ps1
+powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
 ```
 
 The script fetches and builds the audio libraries (Vorbis/Opus, kept in `_libs`), prepares
 the app icon, and produces both programs in the repository root. Tests: `go test ./...`.
+
+Releases are built by GitHub Actions: pushing a tag like `v1.3.0` runs the same script with
+`-LdFlags "-X main.AppVersion=1.3.0"` and attaches both programs to the release, which is
+what the built-in updater downloads.
 
 ## Credits
 
@@ -92,7 +96,7 @@ Made by **Rafał Brzozowski**.
 
 - GitHub: <https://github.com/rafalbrzozow-cyber>
 - Email: <mailto:rafalbrzozow@gmail.com>
-- Smash Drums community Discord: <https://discord.smashdrums.com>
+- Smash Drums community Discord: <http://discord.smashdrums.com/>
 
 Bug reports, broken packs and ideas are always welcome. The Sources tab in the app lists
 places to find custom packs.

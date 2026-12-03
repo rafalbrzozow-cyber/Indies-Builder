@@ -31,6 +31,16 @@ type mediaServer struct {
 	ids  map[string]string // id -> absolute path of the .indies file
 	rev  map[string]string // absolute path -> id
 	next int
+
+	// The song being listened to is kept in memory for a moment: the audio
+	// element asks for it again whenever the listener drags the bar, and
+	// unpacking a whole track each time would make seeking feel sticky.
+	trackMu   sync.Mutex
+	trackKey  string
+	trackData []byte
+	trackName string
+	trackMime string
+	trackTime time.Time
 }
 
 // startMediaServer returns nil when no loopback port can be opened; the
@@ -56,6 +66,7 @@ func startMediaServer() *mediaServer {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/"+token+"/cover/", m.serveZipEntry("cover.png", "image/png"))
 	mux.HandleFunc("/"+token+"/preview/", m.serveZipEntry("preview.wav", "audio/wav"))
+	mux.HandleFunc("/"+token+"/track/", m.serveTrack())
 	srv := &http.Server{
 		Handler:           mux,
 		ReadHeaderTimeout: 5 * time.Second,
@@ -94,6 +105,74 @@ func (m *mediaServer) previewURL(id string) string {
 		return ""
 	}
 	return m.base + "preview/" + id
+}
+
+// audioURL points at the whole song, not the 12-second clip the game uses.
+// Listening to a pack in the library should not stop in the middle.
+func (m *mediaServer) audioURL(id string) string {
+	if m == nil || id == "" {
+		return ""
+	}
+	return m.base + "track/" + id
+}
+
+// trackEntries is what a full song may be called inside a pack, best first.
+var trackEntries = []struct{ name, mime string }{
+	{"audio.ogg", "audio/ogg"},
+	{"audio.opus", "audio/ogg"},
+	{"audio.oga", "audio/ogg"},
+	{"audio.mp3", "audio/mpeg"},
+	{"audio.m4a", "audio/mp4"},
+	{"audio.wav", "audio/wav"},
+	{"preview.wav", "audio/wav"}, // old packs: the short clip is all there is
+}
+
+// serveTrack sends the complete song so the player can be scrubbed from the
+// first second to the last. Packs without a full song fall back to the clip.
+func (m *mediaServer) serveTrack() http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+		m.mu.RLock()
+		path, ok := m.ids[id]
+		m.mu.RUnlock()
+		if !ok {
+			http.NotFound(w, r)
+			return
+		}
+		data, name, mime, modTime, err := m.track(path)
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", mime)
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("Accept-Ranges", "bytes")
+		http.ServeContent(w, r, name, modTime, bytes.NewReader(data))
+	}
+}
+
+// track unpacks the song once and remembers it until another one is asked
+// for, so dragging the progress bar does not re-read the archive each time.
+func (m *mediaServer) track(path string) ([]byte, string, string, time.Time, error) {
+	m.trackMu.Lock()
+	defer m.trackMu.Unlock()
+	if m.trackKey == path && m.trackData != nil {
+		return m.trackData, m.trackName, m.trackMime, m.trackTime, nil
+	}
+	for _, e := range trackEntries {
+		data, modTime, err := readZipEntry(path, e.name)
+		if err != nil || len(data) == 0 {
+			continue
+		}
+		m.trackKey, m.trackData, m.trackName = path, data, e.name
+		m.trackMime, m.trackTime = e.mime, modTime
+		return data, e.name, e.mime, modTime, nil
+	}
+	return nil, "", "", time.Time{}, errNoEntry
 }
 
 // serveZipEntry answers one request with a single file taken out of the song

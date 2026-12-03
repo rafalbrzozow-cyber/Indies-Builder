@@ -432,14 +432,20 @@ async function loadLibrary() {
     const words = title.replace(/[^A-Za-z0-9 ]/g, ' ').split(/[ ]+/).filter(Boolean);
     const initials = (words.length === 1 ? words[0].slice(0, 2) : words.slice(0, 2).map((w) => w[0]).join('')).toUpperCase() || '♪';
 
-    const row = document.createElement('button');
+    const row = document.createElement('div');
     row.className = 'lib-file';
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
     row.style.setProperty('--h', hue);
     row.innerHTML =
       '<div class="art">' +
         '<span>' + esc(initials) + '</span>' +
         (f.cover ? '<img alt="" src="' + esc(f.cover) + '">' : '') +
         '<span class="play-badge"><svg viewBox="0 0 24 24"><path d="M8 5l12 7-12 7z" fill="currentColor"/></svg></span>' +
+        '<div class="art-prog">' +
+          '<input type="range" min="0" max="1000" value="0" step="1" aria-label="Song position">' +
+          '<span class="art-time">0:00 / 0:00</span>' +
+        '</div>' +
       '</div>' +
       '<div class="lib-body">' +
         '<div class="name" title="' + esc(title) + '">' + esc(title) + '</div>' +
@@ -449,8 +455,31 @@ async function loadLibrary() {
 
     const art = row.querySelector('img');
     if (art) art.onerror = () => art.classList.add('broken');
-    row.title = 'Play a short preview';
+    row.title = 'Play the song';
     row.onclick = () => playSong(f, title, hue, initials, row);
+    row.onkeydown = (ev) => {
+      if (ev.code !== 'Enter' && ev.code !== 'Space') return;
+      ev.preventDefault();
+      playSong(f, title, hue, initials, row);
+    };
+    // The bar on the card belongs to the song, not to the card: dragging it
+    // must not start the track from the beginning.
+    const prog = row.querySelector('.art-prog');
+    const range = prog.querySelector('input');
+    const clock = prog.querySelector('.art-time');
+    prog.addEventListener('click', (ev) => ev.stopPropagation());
+    range.addEventListener('pointerdown', (ev) => { ev.stopPropagation(); seekHold = true; });
+    range.addEventListener('input', () => {
+      const d = audio.duration || 0;
+      const pct = Number(range.value) / 10;
+      range.style.setProperty('--p', pct.toFixed(1) + '%');
+      clock.textContent = fmtTime((pct / 100) * d) + ' / ' + fmtTime(d);
+    });
+    range.addEventListener('change', () => {
+      const d = audio.duration || 0;
+      if (d) audio.currentTime = (Number(range.value) / 1000) * d;
+      seekHold = false;
+    });
     if (playing.key && playing.key === f.path) {
       row.classList.add('playing');
       playing.row = row;
@@ -484,6 +513,19 @@ function paintSeek() {
   $('plSeek').value = String(Math.round(pct * 10));
   $('plSeek').style.setProperty('--p', pct.toFixed(1) + '%');
   $('plNow').textContent = fmtTime(audio.currentTime);
+  paintCardSeek(pct, audio.currentTime, d);
+}
+
+// The card that is playing shows the same position as the player bar below,
+// so the song can be scrubbed where the listener clicked.
+function paintCardSeek(pct, now, total) {
+  if (!playing.row) return;
+  const prog = playing.row.querySelector('.art-prog');
+  if (!prog) return;
+  const range = prog.querySelector('input');
+  range.value = String(Math.round(pct * 10));
+  range.style.setProperty('--p', pct.toFixed(1) + '%');
+  prog.querySelector('.art-time').textContent = fmtTime(now) + ' / ' + fmtTime(total);
 }
 
 function closePlayer() {
@@ -498,13 +540,14 @@ function closePlayer() {
 }
 
 function playSong(f, title, hue, initials, row) {
-  if (!f.preview) {
-    toast('This file has no preview inside', 'bad');
+  const src = f.audio || f.preview;
+  if (!src) {
+    toast('This pack has no audio inside', 'bad');
     return;
   }
   if (playing.key !== f.path) {
     audio.pause();
-    audio.src = f.preview;
+    audio.src = src;
     playing.key = f.path;
     $('plTitle').textContent = title;
     $('plInitials').textContent = initials;
@@ -525,9 +568,10 @@ function playSong(f, title, hue, initials, row) {
     if (playing.row) playing.row.classList.remove('playing');
     playing.row = row;
     row.classList.add('playing');
+    paintCardSeek(0, 0, 0);
   }
   if (audio.paused) {
-    audio.play().catch(() => toast('This file has no preview inside', 'bad'));
+    audio.play().catch(() => toast('This pack has no audio inside', 'bad'));
   } else {
     audio.pause();
   }
@@ -606,6 +650,63 @@ $('optQuality').oninput = () => {
   $('optQuality').style.setProperty('--p', ((Number($('optQuality').value) - 40) / 50 * 100).toFixed(0) + '%');
 };
 $('optQuality').onchange = saveOptions;
+
+/* ---------- updates ---------- */
+
+let updateInfo = { available: false };
+
+function paintUpdate(info) {
+  updateInfo = info || { available: false };
+  $('updateBar').hidden = !updateInfo.available;
+  if (updateInfo.available) $('updateVer').textContent = updateInfo.version || '';
+  if (updateInfo.note) $('updateNote').textContent = updateInfo.note;
+}
+
+// Runs on its own two seconds after the window opens, and again from Settings.
+// A silent run never nags: the banner only shows up when something newer exists.
+async function checkUpdates(auto) {
+  if (typeof goCheckUpdates !== 'function') return;
+  const btn = $('btnCheckUpdates');
+  if (!auto) {
+    btn.disabled = true;
+    btn.textContent = 'Checking…';
+  }
+  try {
+    paintUpdate(await goCheckUpdates());
+    if (!auto) {
+      toast(updateInfo.available ? 'Version ' + updateInfo.version + ' is ready' : (updateInfo.note || 'Checked'), updateInfo.available ? 'good' : '');
+    }
+  } catch (err) {
+    $('updateNote').textContent = 'Could not reach GitHub.';
+    if (!auto) toast('Could not reach GitHub', 'bad');
+  } finally {
+    if (!auto) {
+      btn.disabled = false;
+      btn.textContent = 'Check for Updates';
+    }
+  }
+}
+
+$('btnCheckUpdates').onclick = () => checkUpdates(false);
+$('updateGo').onclick = async () => {
+  if (typeof goApplyUpdate !== 'function') return;
+  const btn = $('updateGo');
+  const label = btn.querySelector('span');
+  btn.disabled = true;
+  label.textContent = 'RESTARTING…';
+  let problem = '';
+  try {
+    problem = await goApplyUpdate();
+  } catch (err) {
+    problem = 'The update could not be installed.';
+  }
+  // No answer means the program is closing to open the fresh copy.
+  if (!problem) return;
+  btn.disabled = false;
+  label.textContent = 'UPDATE & RESTART';
+  toast(problem, 'bad');
+};
+$('updateHide').onclick = () => ($('updateBar').hidden = true);
 
 /* ---------- folder picker ---------- */
 
@@ -702,6 +803,7 @@ async function boot() {
   loadSettingsPanel();
   if (typeof goLibrary === 'function') loadLibrary().catch(() => {});
   await goScan();
+  setTimeout(() => checkUpdates(true), 2000);
 }
 
 /* Preview in a plain browser (no Go behind it) shows the layout only. */

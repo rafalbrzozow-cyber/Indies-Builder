@@ -111,7 +111,8 @@ or deleted.
 ![The Library tab — built songs and the preview player](img/window-library.png)
 
 The Library lists everything in the output folder: cover, artist, title, date and size. Click
-a song to play its preview in the player at the bottom of the window. **Open folder** opens
+a song to play the whole track from the player at the bottom of the window; the bar under
+the artwork, and the one in the player, scrubs anywhere in the song. **Open folder** opens
 the output folder in File Explorer, and **Refresh** re-reads it — handy when you add files
 from somewhere else.
 
@@ -190,10 +191,11 @@ Requirements: Go 1.21+, a C compiler (MinGW-w64), CMake and Ninja (to build the 
 libraries kept in `_libs`).
 
 ```
-powershell -ExecutionPolicy Bypass -File build_win.ps1
+powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
 ```
 
-The script prepares the audio libraries and the app icon, then builds two versions:
+The script prepares the audio libraries and the Windows icon (from icon.ico), then builds two
+versions:
 `IndiesBuilder.exe` (windowed, no console) and `IndiesBuilder-cli.exe` (for scripts).
 
 A short map of the source files:
@@ -216,7 +218,7 @@ Tests: `go test ./...`
 
 Made by **Rafał Brzozowski** — <https://github.com/rafalbrzozow-cyber> ·
 <mailto:rafalbrzozow@gmail.com>. Pack sharing and help: the Smash Drums community on Discord,
-<https://discord.smashdrums.com>.
+<http://discord.smashdrums.com/>.
 
 This tool is unofficial and is not affiliated with Harmonix or with the makers of Smash
 Drums. The game's name, logo and artwork belong to their owners and are used only so the app

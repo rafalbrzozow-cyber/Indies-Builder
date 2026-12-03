@@ -46,6 +46,11 @@ type App struct {
 	logs    []string
 	busy    bool
 	stopAsk bool
+
+	// What the last update check found, so the banner button can install it
+	// without the page ever handling the download address itself.
+	updateMu sync.Mutex
+	update   UpdateInfo
 }
 
 // skipNote tells whether this exact pack already failed before, so the list can
@@ -57,7 +62,7 @@ func (a *App) skipNote(path string, stamp int64) (string, bool) {
 		return "", false
 	}
 	v, ok := a.skips[path]
-	if !ok || v.Mod != stamp || v.App != version {
+	if !ok || v.Mod != stamp || v.App != AppVersion {
 		return "", false
 	}
 	return v.Reason, true
@@ -69,7 +74,7 @@ func (a *App) setSkip(path, reason string) {
 	if a.skips == nil {
 		a.skips = map[string]skipVerdict{}
 	}
-	a.skips[path] = skipVerdict{Reason: reason, Mod: packStamp(path), App: version}
+	a.skips[path] = skipVerdict{Reason: reason, Mod: packStamp(path), App: AppVersion}
 }
 
 func (a *App) clearSkip(path string) {
@@ -377,6 +382,36 @@ func (a *App) openPath(path string) {
 	openFolder(path)
 }
 
+// checkUpdates asks GitHub and remembers the answer for the install button.
+// Runs when the page loads and when the user asks in Settings.
+func (a *App) checkUpdates() UpdateInfo {
+	info := CheckForUpdates()
+	a.updateMu.Lock()
+	a.update = info
+	a.updateMu.Unlock()
+	if info.Available {
+		a.addLog("Update ready: version " + info.Version)
+	}
+	return info
+}
+
+// applyUpdate installs the release found by the last check. An empty answer
+// means the program is restarting; anything else is shown to the user.
+func (a *App) applyUpdate() string {
+	a.updateMu.Lock()
+	info := a.update
+	a.updateMu.Unlock()
+	if info.url == "" {
+		return "There is no update to install yet."
+	}
+	a.addLog("Installing version " + info.Version + "…")
+	if err := PerformSelfUpdate(info.url, info.archive); err != nil {
+		a.addLog("Update failed: " + err.Error())
+		return err.Error()
+	}
+	return ""
+}
+
 // openLink opens an external link in the default browser or mail app.
 func (a *App) openLink(url string) {
 	openExternal(url)
@@ -525,6 +560,7 @@ func (a *App) library() []map[string]any {
 			"date":    info.ModTime().Format("2006-01-02 15:04"),
 			"cover":   a.media.coverURL(id),
 			"preview": a.media.previewURL(id),
+			"audio":   a.media.audioURL(id),
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i]["name"].(string) < out[j]["name"].(string) })
@@ -560,6 +596,8 @@ func runWindow(startPacks []string) {
 	must("goOpenPath", a.openPath)
 	must("goOpenLink", a.openLink)
 	must("goLibrary", a.library)
+	must("goCheckUpdates", a.checkUpdates)
+	must("goApplyUpdate", a.applyUpdate)
 	must("goState", func() map[string]any {
 		a.mu.Lock()
 		defer a.mu.Unlock()
@@ -724,27 +762,32 @@ func buildPage() (string, error) {
 	page = strings.Replace(page, "/*__CSS__*/", string(css), 1)
 	page = strings.Replace(page, "//__JS__", string(js), 1)
 	page = strings.ReplaceAll(page, "__HERO__", dataURI("ui/assets/hero.jpg", "image/jpeg"))
-	page = strings.ReplaceAll(page, "__ICON__", dataURI("ui/assets/icon.png", "image/png"))
+	page = strings.ReplaceAll(page, "__ICON__", bytesURI(brandMark(), "image/png"))
+	page = strings.ReplaceAll(page, "__VERSION__", AppVersion)
 	return page, nil
 }
 
-// dataURI pastes an image straight into the page, so the window needs no
-// server and no files next to the program. A missing file = an empty link
-// and the page still opens.
-func dataURI(name, mime string) string {
-	raw, err := uiFiles.ReadFile(name)
-	if err != nil {
+// bytesURI pastes an image straight into the page, so the window needs no
+// server and no files next to the program.
+func bytesURI(raw []byte, mime string) string {
+	if len(raw) == 0 {
 		return ""
 	}
 	return "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(raw)
 }
 
+// dataURI is bytesURI for a picture kept inside the interface folder.
+// A missing file = an empty link and the page still opens.
+func dataURI(name, mime string) string {
+	raw, err := uiFiles.ReadFile(name)
+	if err != nil {
+		return ""
+	}
+	return bytesURI(raw, mime)
+}
+
 // brandLogoPNG returns the Smash Drums badge as PNG bytes — used as the
 // cover when neither the pack nor the internet has any artwork.
 func brandLogoPNG() []byte {
-	raw, err := uiFiles.ReadFile("ui/assets/icon256.png")
-	if err != nil {
-		return nil
-	}
-	return raw
+	return brandPNG
 }

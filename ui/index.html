@@ -58,14 +58,14 @@
           <a class="lnk" href="https://github.com/rafalbrzozow-cyber" data-url="https://github.com/rafalbrzozow-cyber" title="GitHub profile"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.03a9.5 9.5 0 0 1 5.01 0c1.91-1.3 2.75-1.03 2.75-1.03.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"/></svg><span>GitHub</span></a>
           <a class="lnk" href="mailto:rafalbrzozow@gmail.com" data-url="mailto:rafalbrzozow@gmail.com" title="Send an email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.4"/><path d="m3.8 6.6 8.2 6 8.2-6"/></svg><span>Email</span></a>
         </div>
-        <a class="discord" href="https://discord.smashdrums.com" data-url="https://discord.smashdrums.com" title="Custom track community">
+        <a class="discord" href="http://discord.smashdrums.com/" data-url="http://discord.smashdrums.com/" title="Custom track community">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.3.6a14 14 0 0 0-6.6 0L8.4 3a19 19 0 0 0-4.7 1.4C.8 9.1-.1 13.7.3 18.2a19 19 0 0 0 5.7 2.9l.9-1.5a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11 0l.5.4c-.6.4-1.2.7-1.9.9l.9 1.5a19 19 0 0 0 5.7-2.9c.5-5.2-.8-9.8-3.7-13.8ZM8.3 15.5c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
           <span class="discord-copy"><i>Custom tracks</i><b>Smash Drums Discord</b></span>
           <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
         </a>
       </div>
 
-      <div class="rail-foot-line"><span class="ver">v<span id="footVersion">1.4.0</span></span><span class="dot"></span><span>Unofficial tool</span></div>
+      <div class="rail-foot-line"><span class="ver">v<span id="footVersion">__VERSION__</span></span><span class="dot"></span><span>Unofficial tool</span></div>
     </div>
   </aside>
 
@@ -96,6 +96,18 @@
         </div>
       </div>
     </header>
+
+    <div class="update-bar" id="updateBar" hidden>
+      <span class="update-pulse" aria-hidden="true"></span>
+      <span class="update-copy">
+        <b>Version <span id="updateVer">&mdash;</span> is ready</b>
+        <small>One click installs it and opens the new version.</small>
+      </span>
+      <button class="cta small" id="updateGo"><span>UPDATE &amp; RESTART</span></button>
+      <button class="update-x" id="updateHide" title="Not now">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
 
     <!-- BUILD -->
     <section class="view" id="viewBuild">
@@ -249,7 +261,7 @@
         <label class="field">
           <div class="field-text">
             <b>Embed song preview</b>
-            <small>A short clip of the track, so it can be listened to before playing.</small>
+            <small>The 12-second clip the game plays on its song list.</small>
           </div>
           <input type="checkbox" id="optPreview">
           <span class="switch"></span><small class="sw-lab"></small>
@@ -272,7 +284,7 @@
       <div class="panel about">
         <div class="panel-head">
           <span class="eyebrow">03 / About</span>
-          <h2>Indies Builder <span id="aboutVersion">1.4.0</span></h2>
+          <h2>Indies Builder <span id="aboutVersion">__VERSION__</span></h2>
         </div>
         <p>A small tool for one job: turning custom song packs into .indies files that Smash Drums plays as they are.</p>
         <ul class="about-list">
@@ -283,9 +295,24 @@
         </ul>
       </div>
 
+      <div class="panel" id="panelUpdate">
+        <div class="panel-head">
+          <span class="eyebrow">04 / Updates</span>
+          <h2>Version <span id="setVersion">__VERSION__</span></h2>
+          <p class="note">The program compares itself with the newest release on GitHub. Nothing is downloaded unless you say so.</p>
+        </div>
+        <div class="field">
+          <div class="field-text">
+            <b>Check for a newer version</b>
+            <small id="updateNote">Not checked yet.</small>
+          </div>
+          <button class="btn small ghost" id="btnCheckUpdates">Check for Updates</button>
+        </div>
+      </div>
+
       <div class="panel credits">
         <div class="panel-head">
-          <span class="eyebrow">04 / Credits &amp; Community</span>
+          <span class="eyebrow">05 / Credits &amp; Community</span>
           <h2>Author &amp; community</h2>
           <p class="note">One person builds and maintains this tool. Bug reports, broken packs and ideas are always welcome.</p>
         </div>
@@ -301,7 +328,7 @@
             <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>
           </a>
         </div>
-        <a class="discord discord-wide" href="https://discord.smashdrums.com" data-url="https://discord.smashdrums.com">
+        <a class="discord discord-wide" href="http://discord.smashdrums.com/" data-url="http://discord.smashdrums.com/">
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19 19 0 0 0 15.6 3l-.3.6a14 14 0 0 0-6.6 0L8.4 3a19 19 0 0 0-4.7 1.4C.8 9.1-.1 13.7.3 18.2a19 19 0 0 0 5.7 2.9l.9-1.5a12 12 0 0 1-1.9-.9l.5-.4a13.6 13.6 0 0 0 11 0l.5.4c-.6.4-1.2.7-1.9.9l.9 1.5a19 19 0 0 0 5.7-2.9c.5-5.2-.8-9.8-3.7-13.8ZM8.3 15.5c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Zm7.4 0c-1.1 0-2-1-2-2.3s.9-2.3 2-2.3 2 1 2 2.3-.9 2.3-2 2.3Z"/></svg>
           <span class="discord-copy"><i>Share packs, ask for help</i><b>Smash Drums community on Discord</b></span>
           <svg class="out-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg>

@@ -1,8 +1,15 @@
 # Builds the program from scratch: audio libraries + IndiesBuilder.exe
-# Run: powershell -ExecutionPolicy Bypass -File build_win.ps1
+# Run from anywhere:  powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
+# Extra build flags (the release workflow passes the version this way):
+#   powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -LdFlags "-X main.AppVersion=1.3.0"
+
+param(
+    [string]$LdFlags = ""
+)
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $MyInvocation.MyCommand.Path
+# The script sits in scripts/; the program itself is one level up, in the repo root.
+$root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $root
 
 $libs = Join-Path $root "_libs"
@@ -30,17 +37,24 @@ Get-File "https://downloads.xiph.org/releases/vorbis/libvorbis-1.3.7.tar.gz" $vo
 $oggSrc = Unpack $oggTar "libogg-1.3.5"
 $vorSrc = Unpack $vorTar "libvorbis-1.3.7"
 
+# When gcc is announced from outside (the release build does this), CMake has
+# to use the same compiler as Go — otherwise the audio libraries are built for
+# a different toolchain and refuse to link.
+$pickCC = @()
+if ($env:CMAKE_C_COMPILER) { $pickCC += "-DCMAKE_C_COMPILER=$env:CMAKE_C_COMPILER" }
+if ($env:CMAKE_CXX_COMPILER) { $pickCC += "-DCMAKE_CXX_COMPILER=$env:CMAKE_CXX_COMPILER" }
+
 $oggBuild = Join-Path $libs "build-ogg"
 if (-not (Test-Path (Join-Path $oggBuild "libogg.a"))) {
     Write-Host "Building libogg..."
-    cmake -S $oggSrc -B $oggBuild -G Ninja -DCMAKE_BUILD_TYPE=Release
+    cmake -S $oggSrc -B $oggBuild -G Ninja -DCMAKE_BUILD_TYPE=Release @pickCC
     cmake --build $oggBuild
 }
 
 $vorBuild = Join-Path $libs "build-vorbis"
 if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
     Write-Host "Building libvorbis..."
-    cmake -S $vorSrc -B $vorBuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGG_ROOT=$oggBuild
+    cmake -S $vorSrc -B $vorBuild -G Ninja -DCMAKE_BUILD_TYPE=Release -DOGG_ROOT=$oggBuild @pickCC
     cmake --build $vorBuild
     if (-not (Test-Path (Join-Path $vorBuild "lib"))) {
         New-Item -ItemType Directory -Force -Path (Join-Path $vorBuild "lib") | Out-Null
@@ -48,10 +62,12 @@ if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
     cmake --install $vorBuild --prefix $vorBuild
 }
 
-# Program icon: the resource file Windows needs is made from the app image.
-$ico = Join-Path $root "ui\assets\app.ico"
+# Program icon: the resource file Windows needs is made from icon.ico in the
+# program folder; it is remade whenever the icon is newer than the resource.
+$ico = Join-Path $root "icon.ico"
 $syso = Join-Path $root "rsrc_windows_amd64.syso"
-if ((Test-Path $ico) -and -not (Test-Path $syso)) {
+$needIcon = (Test-Path $ico) -and (-not (Test-Path $syso) -or (Get-Item $ico).LastWriteTime -gt (Get-Item $syso).LastWriteTime)
+if ($needIcon) {
     $rsrc = Join-Path (go env GOPATH) "bin\rsrc.exe"
     if (-not (Test-Path $rsrc)) {
         Write-Host "Installing the icon tool..."
@@ -65,9 +81,9 @@ $env:CGO_ENABLED = "1"
 $env:CC = "gcc"
 
 # Window version: no black console window next to the program.
-go build -trimpath -ldflags "-s -w -H windowsgui" -o IndiesBuilder.exe .
+go build -trimpath -ldflags "-s -w -H windowsgui $LdFlags" -o IndiesBuilder.exe .
 # Script version: prints progress in the command window.
-go build -trimpath -ldflags "-s -w" -o IndiesBuilder-cli.exe .
+go build -trimpath -ldflags "-s -w $LdFlags" -o IndiesBuilder-cli.exe .
 
 Write-Host ""
 Write-Host "Done: IndiesBuilder.exe (window) and IndiesBuilder-cli.exe (scripts)"

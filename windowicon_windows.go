@@ -36,8 +36,8 @@ func setWindowIcon(hwnd unsafe.Pointer) {
 	if hwnd == nil {
 		return
 	}
-	ico, err := uiFiles.ReadFile("ui/assets/app.ico")
-	if err != nil || len(ico) == 0 {
+	ico := brandICO
+	if len(ico) == 0 {
 		return
 	}
 	path := filepath.Join(tempDir(), "indies-builder-window.ico")

@@ -19,6 +19,7 @@ var (
 	procFindWindowW    = user32.NewProc("FindWindowW")
 	procShowWindow     = user32.NewProc("ShowWindow")
 	procSetForeground  = user32.NewProc("SetForegroundWindow")
+	procCloseHandle    = kernel32.NewProc("CloseHandle")
 	singleInstanceHeld uintptr
 	errorAlreadyExists = syscall.Errno(183)
 )
@@ -41,6 +42,15 @@ func claimSingleInstance(dropped []string) bool {
 	}
 	singleInstanceHeld = handle
 	return true
+}
+
+// releaseSingleInstance gives the lock up, so the copy started right after an
+// update opens its window instead of closing itself as a second copy.
+func releaseSingleInstance() {
+	if singleInstanceHeld != 0 {
+		procCloseHandle.Call(singleInstanceHeld)
+		singleInstanceHeld = 0
+	}
 }
 
 func focusExistingWindow() {
