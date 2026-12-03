@@ -13,6 +13,11 @@ All notable changes to Indies Builder, newest first.
 - **Batch builds.** Drop a pack, a folder or a whole archive and build everything at once,
   with a progress bar, a counter and a **Stop** button.
 - **English interface.** All buttons, statuses and messages are in English.
+- **Real app icon.** The window's own icon — title bar, taskbar and the small logo in
+  the sidebar — now shows the Smash Drums badge instead of the blank system placeholder.
+- **Cleaner type.** One text face everywhere, so numbers, labels and counters no longer
+  look like terminal output; the log drawer keeps its fixed-width font.
+- **Square album covers.** Library artwork is no longer cropped top and bottom.
 
 ## 1.3 — December 2026
 

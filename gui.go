@@ -542,6 +542,7 @@ func runWindow(startPacks []string) {
 	w.SetTitle("Indies Builder")
 	w.SetSize(1280, 840, webview.HintNone)
 	w.SetSize(1024, 700, webview.HintMin)
+	setWindowIcon(w.Window())
 
 	// Bindings used by the page.
 	must := func(name string, fn any) {
@@ -723,7 +724,7 @@ func buildPage() (string, error) {
 	page = strings.Replace(page, "/*__CSS__*/", string(css), 1)
 	page = strings.Replace(page, "//__JS__", string(js), 1)
 	page = strings.ReplaceAll(page, "__HERO__", dataURI("ui/assets/hero.jpg", "image/jpeg"))
-	page = strings.ReplaceAll(page, "__ICON__", dataURI("ui/assets/icon256.png", "image/png"))
+	page = strings.ReplaceAll(page, "__ICON__", dataURI("ui/assets/icon.png", "image/png"))
 	return page, nil
 }
 
