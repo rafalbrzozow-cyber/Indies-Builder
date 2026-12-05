@@ -473,6 +473,12 @@ func ensureCharts(charts map[string][]chartNote) {
 	if len(charts["ChartNormal"]) == 0 && len(charts["ChartExtreme"]) > 0 {
 		charts["ChartNormal"] = thinChart(charts["ChartExtreme"], 1)
 	}
+	// Easy comes last and is thinned from Normal, so a pack that only shipped
+	// one difficulty still shows a playable Easy instead of an empty chart —
+	// the game reads all four and an empty one makes it stall on load.
+	if len(charts["ChartEasy"]) == 0 && len(charts["ChartNormal"]) > 0 {
+		charts["ChartEasy"] = thinChart(charts["ChartNormal"], 2)
+	}
 	for _, k := range order {
 		charts[k] = tidyNotes(charts[k])
 	}

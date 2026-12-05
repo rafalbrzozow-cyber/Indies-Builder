@@ -149,3 +149,19 @@ func TestUniquePathKeepsOneFilePerSong(t *testing.T) {
 		t.Fatalf("a different song must not overwrite the file")
 	}
 }
+
+func TestEnsureChartsFillsEveryDifficulty(t *testing.T) {
+	// A pack with one chart only: every difficulty has to come out playable,
+	// because the game reads all four and an empty one stalls the load.
+	src := []chartNote{{Beat: 1, Id: 0}, {Beat: 2, Id: 1}, {Beat: 3, Id: 0}, {Beat: 4, Id: 1}}
+	charts := map[string][]chartNote{"ChartExtreme": src}
+	ensureCharts(charts)
+	for _, k := range []string{"ChartEasy", "ChartNormal", "ChartHard", "ChartExtreme"} {
+		if len(charts[k]) == 0 {
+			t.Errorf("%s is empty after ensureCharts", k)
+		}
+	}
+	if len(charts["ChartEasy"]) > len(charts["ChartNormal"]) {
+		t.Errorf("easy chart (%d) is denser than normal (%d)", len(charts["ChartEasy"]), len(charts["ChartNormal"]))
+	}
+}

@@ -2,7 +2,25 @@
 
 All notable changes to Indies Builder, newest first.
 
-## Unreleased
+## 1.4.2 — December 2026
+
+- **The app updates itself.** Shortly after start it asks GitHub for the newest release; when
+  there is one, a bar at the top says "Version X is ready" and **UPDATE & RESTART** installs it
+  and reopens the program. Settings, folders and finished songs are untouched, and an
+  interrupted download leaves the old program in place and working.
+- **Version panel in Settings** — the copy you are running, plus a **Check for Updates** button
+  for people who would rather press one.
+- **Songs keep the whole band.** Packs that keep the finished mix in one file next to the
+  separate instruments used to come out with a single guitar and nothing else; the app now
+  hears the difference between a finished mix and one instrument, and mixes the instruments
+  when that is what the pack has (for example *A Like Supreme*).
+- **Easy difficulty is never empty.** Packs that shipped one chart got an empty Easy level,
+  which stopped the game on load — for example *Don't Go In The Forest*. Easy is now built
+  from the notes the pack carries, the way Normal and Hard already were.
+- **Fresh documentation and screenshots** — README, user guide, all four tabs and the update
+  bar; the build instructions now say how the tests fit in.
+
+## 1.4 — December 2026
 
 - **New desktop interface.** A single window with four tabs — Build, Library, Sources and
   Settings — a queue of track cards, a live activity log and a preview player.

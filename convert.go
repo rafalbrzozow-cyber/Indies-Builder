@@ -114,8 +114,7 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	}
 	track := decoded[0]
 	if len(decoded) > 1 {
-		log(fmt.Sprintf("Audio: merging %d tracks", len(decoded)))
-		track = audio.MixTracks(decoded)
+		track = pickSongAudio(decoded, log)
 	}
 	res.Channels = track.Channels
 	log(fmt.Sprintf("Audio: %d channels, %.0f s", track.Channels, float64(track.Frames)/float64(track.Rate)))
@@ -279,4 +278,75 @@ func countsText(counts map[string]int) string {
 		return "none"
 	}
 	return strings.Join(parts, ", ")
+}
+
+// pickSongAudio decides what the song should sound like when a pack brings more
+// than one audio track. Some packs keep the finished mix in one file next to
+// the separate instruments ("song.ogg" plus guitar, bass, drums), others only
+// have the instruments and call one of them "song". The difference is audible:
+// a finished mix matches the sum of the other tracks, an extra instrument does
+// not. Guessing from the file name alone used to leave such songs playing one
+// guitar and nothing else.
+func pickSongAudio(tracks []*audio.Track, log func(string)) *audio.Track {
+	if r, ok := stemAgreement(tracks); ok {
+		if r >= fullMixMatch {
+			log(fmt.Sprintf("Audio: the first track already holds the whole band (match %.0f%%), using it alone", r*100))
+			return tracks[0]
+		}
+		log(fmt.Sprintf("Audio: the first track is one instrument (match %.0f%%), mixing all %d tracks", r*100, len(tracks)))
+		return audio.MixTracks(tracks)
+	}
+	log(fmt.Sprintf("Audio: mixing %d tracks", len(tracks)))
+	return audio.MixTracks(tracks)
+}
+
+// fullMixMatch is how closely one track has to follow the sum of the others to
+// count as the finished mix. Stems of one song agree far more loosely than that.
+const fullMixMatch = 0.75
+
+// stemAgreement reports how well the first track matches the sum of the rest,
+// as a number from -1 (opposite) to 1 (the same sound). It compares mono
+// downmixes so a wide or narrow stereo image does not change the verdict.
+func stemAgreement(tracks []*audio.Track) (float64, bool) {
+	first := tracks[0]
+	if first.Channels == 0 || first.Rate == 0 || first.Frames == 0 {
+		return 0, false
+	}
+	frames := 0
+	for _, t := range tracks {
+		if t.Rate != first.Rate {
+			return 0, false
+		}
+		if t.Frames > frames {
+			frames = t.Frames
+		}
+	}
+	sum := make([]float32, frames)
+	for _, t := range tracks[1:] {
+		for i := 0; i < t.Frames; i++ {
+			var v float32
+			for c := 0; c < t.Channels; c++ {
+				v += t.Samples[i*t.Channels+c]
+			}
+			sum[i] += v / float32(t.Channels)
+		}
+	}
+	var dot, na, nb float64
+	for i := 0; i < frames; i++ {
+		var a float32
+		if i < first.Frames {
+			for c := 0; c < first.Channels; c++ {
+				a += first.Samples[i*first.Channels+c]
+			}
+			a /= float32(first.Channels)
+		}
+		b := sum[i]
+		dot += float64(a) * float64(b)
+		na += float64(a) * float64(a)
+		nb += float64(b) * float64(b)
+	}
+	if na == 0 || nb == 0 {
+		return 0, false
+	}
+	return dot / (math.Sqrt(na) * math.Sqrt(nb)), true
 }

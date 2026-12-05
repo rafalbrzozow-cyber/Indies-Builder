@@ -155,7 +155,10 @@ func buildSongInput(files []packFile, source string, ini0 map[string]string) (*s
 	}
 
 	// Audio: either the whole song in one file, or separate stems (guitar,
-	// bass, drums, vocals) that get mixed into one track.
+	// bass, drums, vocals) that get mixed into one track. A file named like the
+	// whole song is tried first, but the name alone does not settle it: some
+	// packs call one lone guitar part "song". Whether that file really holds the
+	// whole band is decided from the sound in convertPack.
 	var fullMix, stems []packFile
 	for _, f := range files {
 		base := strings.ToLower(filepath.Base(f.Name))
@@ -175,11 +178,8 @@ func buildSongInput(files []packFile, source string, ini0 map[string]string) (*s
 	}
 	sort.Slice(fullMix, func(i, j int) bool { return len(fullMix[i].Data) > len(fullMix[j].Data) })
 	sort.Slice(stems, func(i, j int) bool { return len(stems[i].Data) > len(stems[j].Data) })
-	pick := fullMix
-	if len(pick) == 0 {
-		pick = stems
-	}
-	if len(pick) == 0 {
+	candidates := append(append([]packFile{}, fullMix...), stems...)
+	if len(candidates) == 0 {
 		return nil, errors.New("this pack has no audio file")
 	}
 	unmogg := func(f packFile) []byte {
@@ -191,19 +191,22 @@ func buildSongInput(files []packFile, source string, ini0 map[string]string) (*s
 		}
 		return f.Data
 	}
-	s.Audio = unmogg(pick[0])
+	// Keep every track, not just the first: the converter compares them and
+	// decides whether the first one is a finished mix or one instrument among
+	// many. See pickSongAudio.
+	for _, f := range candidates {
+		part := unmogg(f)
+		if len(part) == 0 {
+			continue
+		}
+		if len(s.Audio) == 0 {
+			s.Audio = part
+			continue
+		}
+		s.Extras = append(s.Extras, part)
+	}
 	if len(s.Audio) == 0 {
 		return nil, errors.New("could not read the audio out of this pack")
-	}
-	// Extra stems only when there is no ready-made full mix.
-	if len(fullMix) == 0 && len(stems) > 1 {
-		for _, f := range stems[1:] {
-			part := unmogg(f)
-			if len(part) == 0 {
-				continue
-			}
-			s.Extras = append(s.Extras, part)
-		}
 	}
 
 	// cover art

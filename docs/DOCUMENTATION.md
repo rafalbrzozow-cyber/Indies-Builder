@@ -81,6 +81,8 @@ reads custom songs from, and it appears in the game. No extra settings are neede
 
 ## 5. Sources tab
 
+![The Sources tab — places that share packs](img/window-sources.png)
+
 This tab is a short list of places that share custom song packs, with a one-line description
 of each. Clicking a card opens the site in your browser. It is only a signpost — the app
 never downloads anything from these sites by itself.
@@ -91,6 +93,10 @@ never downloads anything from these sites by itself.
 
 At the top you can see both folders (**Source** and **Output**). Clicking either card opens
 that folder; the small link button beside it does the same.
+
+When a newer version of the app has been published, a bar sits between the top of the window
+and the queue: **"Version X is ready"** with an **UPDATE & RESTART** button. See
+[section 9](#9-keeping-the-app-up-to-date).
 
 Four tabs above the list sort the queue: **All**, **To build**, **Built** and **Skipped**,
 each with a live count. **BUILD ALL** (or `Ctrl+B`) starts the work, **Rescan** re-reads the
@@ -127,12 +133,35 @@ from somewhere else.
 | Fetch missing artwork | lets the app look for covers online; off means only the pack's own cover or a drawn one |
 | Embed song preview | adds or skips the short clip the game plays in its menus |
 | Audio quality | 40–90% in the window (10–100 from the command line); higher means more detail and bigger files. The default is 60% |
+| Version | shows the copy you are running, with a **Check for Updates** button |
 
 Settings save themselves — there is no Save button. They live in `%APPDATA%\IndiesBuilder`
 (`config.json`, plus `skipped.json` for packs the app could not read). Deleting those files
 only restores the defaults and forgets which songs were already built.
 
-## 9. Reading the statuses
+## 9. Keeping the app up to date
+
+![The update bar](img/window-update.png)
+
+You never have to look for a new version yourself. Shortly after the window opens, the app asks
+GitHub (the site the program is published on) whether something newer exists.
+
+- **A bar appears at the top of the window** — "Version 1.4.2 is ready". One click on
+  **UPDATE & RESTART** downloads the new program, swaps it in and reopens the app. Folders,
+  settings and finished songs stay exactly where they are.
+- **Nothing happens** when there is no newer version or no internet — the app just works as
+  before.
+- **Not now** (the small ✕ on the bar) hides it until the next start.
+- **Settings → Version** shows the copy you are running plus a **Check for Updates** button,
+  if you do not want to wait for the next start.
+- The version is also printed at the bottom of the sidebar.
+
+The previous program is kept briefly as `IndiesBuilder.exe.old` and removed on the next start.
+If a download is interrupted, the old program is left untouched and still works. The app must
+live in a folder your account can write to — an update cannot replace a program inside
+`C:\Program Files`, so keep the app in your own folder (Desktop, Documents, USB stick).
+
+## 10. Reading the statuses
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
@@ -143,7 +172,7 @@ only restores the defaults and forgets which songs were already built.
 
 Keyboard shortcuts: `Ctrl+B` starts a build, `Esc` closes the folder picker.
 
-## 10. When something does not work
+## 11. When something does not work
 
 | Symptom | Cause and fix |
 | --- | --- |
@@ -154,8 +183,10 @@ Keyboard shortcuts: `Ctrl+B` starts a build, `Esc` closes the folder picker.
 | A build takes a long time | large packs or high audio quality; lower **Audio quality** |
 | The app cannot save a file | choose a folder your account can write to (Documents, another drive), not `C:\Program Files` |
 | The song is not in the game | the file must be in the folder the game reads custom songs from; check that copying finished |
+| The update bar does not appear | there is no newer version, or the app could not reach GitHub (offline, firewall). **Settings → Check for Updates** says which |
+| The update fails or the version does not change | the app sits in a folder your account cannot write to, typically `C:\Program Files`; move the app to your own folder and run it from there |
 
-## 11. Command line version
+## 12. Command line version
 
 Next to the window version sits `IndiesBuilder-cli.exe` — the same tool, started from a
 command prompt. It prints progress as it goes, which makes it useful for scripts and for
@@ -179,24 +210,27 @@ IndiesBuilder-cli.exe "D:\Downloads\Sonne.zip" "D:\Downloads\Rammstein"
 At the end it prints a summary: how many songs were built, how many were skipped, and how
 long it took.
 
-## 12. Privacy
+## 13. Privacy
 
 The app never uploads your files and collects no data. The only things it sends online are
 the question "do you know the cover for this song?" and the download of that image, and only
 when **Fetch missing artwork** is enabled.
 
-## 13. For the technical: building from source
+## 14. For the technical: building from source
 
 Requirements: Go 1.21+, a C compiler (MinGW-w64), CMake and Ninja (to build the Vorbis/Opus
 libraries kept in `_libs`).
 
 ```
-powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
+powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1 -RunTests
 ```
 
-The script prepares the audio libraries and the Windows icon (from icon.ico), then builds two
-versions:
-`IndiesBuilder.exe` (windowed, no console) and `IndiesBuilder-cli.exe` (for scripts).
+The script prepares the audio libraries and the Windows icon (from `icon.ico`), runs the tests
+and then builds two versions: `IndiesBuilder.exe` (windowed, no console) and
+`IndiesBuilder-cli.exe` (for scripts). The tests compile the audio part of the program, so they
+can only run after the libraries exist — hence `-RunTests` inside the script rather than a bare
+`go test` beforehand. `-LibsOnly` prepares the libraries and stops; `-LdFlags` passes extra
+build flags (the release workflow stamps the version this way).
 
 A short map of the source files:
 
@@ -212,9 +246,9 @@ A short map of the source files:
 | `settings.go` | settings and folders |
 | `ui/` | the window itself (HTML page, styles, scripts) |
 
-Tests: `go test ./...`
+Tests: part of the build script (`-RunTests`), or `go test ./...` once the libraries in `_libs` are built.
 
-## 14. Credits and trademarks
+## 15. Credits and trademarks
 
 Made by **Rafał Brzozowski** — <https://github.com/rafalbrzozow-cyber> ·
 <mailto:rafalbrzozow@gmail.com>. Pack sharing and help: the Smash Drums community on Discord,

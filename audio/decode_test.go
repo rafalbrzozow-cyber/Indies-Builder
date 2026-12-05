@@ -162,3 +162,37 @@ func readTestFile(t *testing.T, name string) []byte {
 	}
 	return data
 }
+
+func TestMixTracksKeepsSongLoudness(t *testing.T) {
+	// A steady guitar plus a drum with sharp peaks: after mixing, the loudness
+	// has to sit around -14 dBFS instead of dropping far below the rest of the
+	// library, and nothing may clip.
+	const rate, frames = 44100, 44100
+	guitar := &Track{Samples: make([]float32, frames*2), Channels: 2, Rate: rate, Frames: frames}
+	drums := &Track{Samples: make([]float32, frames*2), Channels: 2, Rate: rate, Frames: frames}
+	for i := 0; i < frames; i++ {
+		g := float32(0.08 * math.Sin(2*math.Pi*220*float64(i)/rate))
+		d := float32(0)
+		if i%4410 < 40 { // a short loud hit four times a second
+			d = 0.9
+		}
+		guitar.Samples[i*2], guitar.Samples[i*2+1] = g, g
+		drums.Samples[i*2], drums.Samples[i*2+1] = d, d
+	}
+	mix := MixTracks([]*Track{guitar, drums})
+	var sumsq float64
+	peak := 0.0
+	for _, v := range mix.Samples {
+		sumsq += float64(v) * float64(v)
+		if a := math.Abs(float64(v)); a > peak {
+			peak = a
+		}
+	}
+	rms := math.Sqrt(sumsq / float64(len(mix.Samples)))
+	if db := 20 * math.Log10(rms); db < -17 || db > -11 {
+		t.Errorf("mix loudness %.1f dBFS, want around -14", db)
+	}
+	if peak > 0.99 {
+		t.Errorf("mix peak %.2f clips", peak)
+	}
+}

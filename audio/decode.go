@@ -295,8 +295,10 @@ func AudioExt(ext string) bool {
 }
 
 // MixTracks merges separate stems (guitar, bass, drums, vocals) into one
-// track. Volume is trimmed softly only when the sum exceeds the range, so
-// single stems sound untouched.
+// track, brought to the loudness of a finished song. A plain sum of stems has
+// tall drum peaks, so scaling by the peak alone left such songs several times
+// quieter than the rest of the library; the loudness is set first and the few
+// peaks that stick out are rounded off softly.
 func MixTracks(tracks []*Track) *Track {
 	if len(tracks) == 0 {
 		return nil
@@ -337,19 +339,39 @@ func MixTracks(tracks []*Track) *Track {
 			}
 		}
 	}
-	peak := float32(0)
+	// A sum of stems is not a finished mix: its drum peaks tower over the rest,
+	// so trimming by the peak alone made such songs far quieter than the rest of
+	// the library. Set the overall loudness to that of a mastered song instead,
+	// then round off the few peaks that stay above the range.
+	const targetRMS = 0.20 // about -14 dBFS, the level of the other finished songs
+	var sumsq float64
 	for _, v := range out {
-		if a := float32(math.Abs(float64(v))); a > peak {
-			peak = a
-		}
+		sumsq += float64(v) * float64(v)
 	}
-	// A sum of stems is louder than a finished mix — lower it evenly so the
-	// game does not clip.
-	if peak > 0.95 {
-		scale := 0.95 / peak
-		for i := range out {
-			out[i] *= scale
-		}
+	gain := 1.0
+	if rms := math.Sqrt(sumsq / float64(len(out))); rms > 0 {
+		gain = targetRMS / rms
+	}
+	if gain > 4 { // nearly silent stems: do not lift the noise floor
+		gain = 4
+	}
+	for i, v := range out {
+		out[i] = softClip(float32(float64(v) * gain))
 	}
 	return &Track{Samples: out, Channels: channels, Rate: rate, Frames: frames}
+}
+
+// softClip leaves quiet passages untouched and eases the loudest peaks below
+// 0.98, so a mix never clips the way a hard cut would.
+func softClip(v float32) float32 {
+	const knee, ceiling = 0.85, 0.13
+	a := float32(math.Abs(float64(v)))
+	if a <= knee {
+		return v
+	}
+	y := knee + ceiling*float32(math.Tanh(float64((a-knee)/ceiling)))
+	if v < 0 {
+		return -y
+	}
+	return y
 }
