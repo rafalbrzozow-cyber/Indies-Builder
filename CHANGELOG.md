@@ -4,13 +4,24 @@ All notable changes to Indies Builder, newest first.
 
 ## 1.5.1 — December 2026
 
-- **A Headset tab, with the songs on the goggles in it.** The right-hand side of the window
-  shows what the headset already holds and what is still waiting in the output folder, and a
-  single button copies the waiting songs across — one row per song, with the count going up as
-  it goes. The sidebar card opens the tab, and the Build tab has a **Send to headset** button.
-- **A way to see the headset folder in Explorer.** Windows does not show the game's folder over
-  the USB cable, so **Show a copy in Explorer** brings the songs to a normal folder on this PC
-  and opens it. The copy is read only — deleting from it leaves the songs on the goggles.
+- **A Headset tab, with the songs on the goggles in it.** Plug the goggles in and the tab shows
+  what the headset already holds and what is still waiting in the output folder, and a single
+  button copies the waiting songs across — one row per song, with the count going up as it
+  goes. The sidebar card opens the tab.
+- **The goggles say what they are.** The model is read over the USB cable — Quest 3, Quest 3S,
+  Quest 2, Quest Pro, Pico 4 — and its picture is shown next to the connection status, in the
+  sidebar and in the Headset tab. Unknown goggles get no picture rather than a wrong one.
+- **The whole memory of the goggles, folder by folder.** **Files on the headset** opens the
+  songs folder, the memory card or everything, walks into folders with a breadcrumb, and
+  deletes what is no longer needed — from the app, without Explorer.
+- **Send the songs you pick.** In the **.indies Library** tab, tick the songs you want (or all
+  of them with the box at the top) and press **Send to headset** — only the ticked ones are
+  copied, and the button counts them.
+- **A way to see the songs without the app.** The songs sit in a normal folder on the headset
+  that Windows does not open over the USB cable, so the Headset tab is the place to look at
+  them — and **Files on the headset** walks the whole memory.
+- **Every tab slides in.** Switching tabs fades and lifts the content into place, in the
+  sidebar's four other tabs as well as Build and Library, and it replays on every switch.
 - **A song that cannot be heard says so in the player.** The answer appears where the music
   would have been — same bar, same cover, same close button — instead of a notice in the far
   corner, and it stays until another song is asked for. Starting another song clears it at once.
@@ -20,6 +31,8 @@ All notable changes to Indies Builder, newest first.
   sits side by side and the list can be read straight down.
 - **The tab is now called Search & download**, with the search at the top — it is the part of
   the program that earns its keep. The built-file list is called **.indies Library**.
+- **The README talks about the program, not the build.** It now explains the Headset tab,
+  what each tab is for and how to work the app, and carries a coffee button at the top.
 
 ## 1.5.0 — December 2026
 

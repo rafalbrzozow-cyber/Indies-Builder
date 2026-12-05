@@ -339,16 +339,27 @@ function showView(name) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('on', b.dataset.view === name));
   ['build', 'library', 'sources', 'headset', 'settings'].forEach((v) => {
     const el = $('view' + v.charAt(0).toUpperCase() + v.slice(1));
-    if (el) el.hidden = v !== name;
+    if (!el) return;
+    const on = v === name;
+    el.hidden = !on;
+    el.classList.remove('in');
+    if (on) {
+      void el.offsetWidth; // restart the rise even when the tab is already showing
+      el.classList.add('in');
+    }
   });
   $('pageCrumb').textContent = VIEWS[name][0];
   $('pageTitle').textContent = VIEWS[name][1];
   $('pageSub').textContent = VIEWS[name][2];
   document.body.dataset.view = name;
+  // The build-progress pill counts the queue, so it is only shown on the tab
+  // that owns the queue; elsewhere it would contradict what is on screen.
+  const pill = $('statsPill');
+  if (pill) pill.hidden = name !== 'build';
   if (name !== 'library') closePlayer();
   if (name === 'library') loadLibrary();
   if (name === 'settings') loadSettingsPanel();
-  if (name === 'headset') loadHeadset();
+  if (name === 'headset') { loadHeadset(); if (!hsFiles.at) hsFilesLoad(''); }
 }
 
 /* ---------- actions ---------- */
@@ -392,10 +403,39 @@ document.querySelectorAll('.field input[type="checkbox"]').forEach((chk) => {
 
 /* ---------- library ---------- */
 
+// Ticking songs and sending them to the goggles, straight from the library.
+let libFiles = [];
+const libSel = new Set();
+
+// The line above the grid: how many files, how much room, how many ticked.
+function libPaintBar() {
+  const total = libFiles.reduce((n, f) => n + (f.size || 0), 0);
+  const ticked = libSel.size;
+  const meta = $('libMeta');
+  if (meta) {
+    meta.textContent = libFiles.length
+      ? plural(libFiles.length, 'file', 'files') + ' · ' + bytes(total) + (ticked ? ' · ' + ticked + ' ticked for the headset' : '')
+      : 'Nothing built yet';
+  }
+  const btn = $('libSend');
+  if (btn) {
+    btn.disabled = ticked === 0;
+    btn.textContent = ticked ? 'Send ' + ticked + ' to headset' : 'Send to headset';
+  }
+  const all = $('libAll');
+  if (all) {
+    all.checked = libFiles.length > 0 && ticked === libFiles.length;
+    all.indeterminate = ticked > 0 && ticked < libFiles.length;
+  }
+}
+
 async function loadLibrary() {
   let files = [];
   if (typeof goLibrary === 'function') files = (await goLibrary()) || [];
   else if (window.__previewLibrary) files = window.__previewLibrary;
+  libFiles = files;
+  const present = new Set(files.map((f) => f.name));
+  Array.from(libSel).forEach((name) => { if (!present.has(name)) libSel.delete(name); });
   coverByName = {};
   files.forEach((f) => {
     if (f.cover && f.name) coverByName[String(f.name).replace(/\.indies$/i, '').toLowerCase()] = f.cover;
@@ -405,9 +445,6 @@ async function loadLibrary() {
   const outDir = (state.settings || {}).outputDir || '';
   $('libFolder').textContent = outDir ? shortPath(outDir) : 'Output folder';
   $('libFolder').title = outDir || 'No output folder chosen yet';
-  $('libMeta').textContent = files.length
-    ? plural(files.length, 'file', 'files') + ' · ' + bytes(total)
-    : 'Nothing built yet';
 
   const grid = $('libGrid');
   grid.innerHTML = '';
@@ -434,6 +471,7 @@ async function loadLibrary() {
     acts.appendChild(openOut);
     box.appendChild(acts);
     grid.appendChild(box);
+    libPaintBar();
     return;
   }
 
@@ -465,11 +503,28 @@ async function loadLibrary() {
       '</div>' +
       '<span class="icon-btn" title="Show in folder"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span>';
 
+    row.dataset.name = f.name || '';
+    const pick = document.createElement('label');
+    pick.className = 'lib-pick';
+    pick.title = 'Tick to send this song to the headset';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.checked = libSel.has(f.name);
+    box.onchange = () => {
+      if (box.checked) libSel.add(f.name); else libSel.delete(f.name);
+      row.classList.toggle('ticked', box.checked);
+      libPaintBar();
+    };
+    pick.addEventListener('click', (ev) => ev.stopPropagation());
+    pick.appendChild(box);
+    row.querySelector('.art').appendChild(pick);
+
     const art = row.querySelector('img');
     if (art) art.onerror = () => art.classList.add('broken');
     row.title = 'Play the song';
     row.onclick = () => playSong(f, title, hue, initials, row);
     row.onkeydown = (ev) => {
+      if (ev.target && ev.target.tagName === 'INPUT') return;
       if (ev.code !== 'Enter' && ev.code !== 'Space') return;
       ev.preventDefault();
       playSong(f, title, hue, initials, row);
@@ -502,10 +557,48 @@ async function loadLibrary() {
     };
     grid.appendChild(row);
   });
+  libPaintBar();
+  markOnGoggles();
+  if (typeof goHeadsetList === 'function' && !hs.list) loadHeadset();
 }
 
 $('libRescan').onclick = () => loadLibrary();
 $('libOpen').onclick = () => goOpenPath((state.settings || {}).outputDir || '');
+
+$('libAll').onchange = () => {
+  const want = $('libAll').checked;
+  libSel.clear();
+  if (want) libFiles.forEach((f) => libSel.add(f.name));
+  document.querySelectorAll('#libGrid .lib-pick input').forEach((box) => { box.checked = want; });
+  document.querySelectorAll('#libGrid .lib-file').forEach((row) => row.classList.toggle('ticked', want));
+  libPaintBar();
+};
+
+async function libSendChosen() {
+  const chosen = libFiles.filter((f) => libSel.has(f.name));
+  if (!chosen.length || typeof goSendSong !== 'function') return;
+  const btn = $('libSend');
+  const meta = $('libMeta');
+  let done = 0;
+  for (const f of chosen) {
+    if (btn) btn.textContent = 'Sending ' + (done + 1) + ' of ' + chosen.length + '…';
+    if (meta) meta.textContent = 'Sending ' + f.name + ' to the headset…';
+    try {
+      await goSendSong(f.name + '.indies');
+      done += 1;
+    } catch (err) {
+      toast('Stopped after ' + done + ' of ' + chosen.length + ' — ' + String(err || ''), 'bad');
+      break;
+    }
+  }
+  if (done) toast(done === 1 ? 'One song sent to the headset' : done + ' songs sent to the headset');
+  libSel.clear();
+  document.querySelectorAll('#libGrid .lib-pick input').forEach((box) => { box.checked = false; });
+  document.querySelectorAll('#libGrid .lib-file').forEach((row) => row.classList.remove('ticked'));
+  libPaintBar();
+  if (done) loadHeadset(true);
+}
+$('libSend').onclick = () => libSendChosen();
 
 /* ---------- preview player ---------- */
 
@@ -1229,6 +1322,13 @@ document.addEventListener('keydown', (e) => {
    so the owner sees at a glance whether songs can be sent right now. */
 const gog = { timer: 0 };
 
+// Which picture belongs to these goggles — empty when the model is unknown,
+// so the window never shows the wrong headset.
+function goggleArt(s) {
+  const key = (s && s.art) || '';
+  return (window.GOGGLE_ART || {})[key] || '';
+}
+
 function gogPaint(s) {
   const card = $('gogCard');
   if (!card) return;
@@ -1238,6 +1338,16 @@ function gogPaint(s) {
   card.title = s && s.state === 'off'
     ? 'Plug the goggles in with the USB cable, or click to check again'
     : 'Click to check again';
+
+  const art = $('gogArt');
+  const src = goggleArt(s);
+  if (art) {
+    art.hidden = !src;
+    if (src) {
+      art.src = src;
+      art.alt = (s && s.name) || '';
+    }
+  }
 }
 
 async function gogCheck(now) {
@@ -1293,6 +1403,20 @@ function hsPaint(list) {
   $('hsTitle').textContent = state.title || 'Headset check failed';
   $('hsDetail').textContent = state.detail || 'Try again in a moment.';
 
+  // The picture of the goggles, picked from what the headset said it is.
+  const art = goggleArt(state);
+  const artBox = $('hsArt');
+  if (artBox) {
+    if (art) {
+      artBox.src = art;
+      artBox.alt = state.name || 'Headset';
+      artBox.title = state.name || '';
+      artBox.hidden = false;
+    } else {
+      artBox.hidden = true;
+    }
+  }
+
   const songs = hs.list.songs || [];
   const waiting = hs.list.missing || [];
   $('hsSongCount').textContent = songs.length;
@@ -1319,8 +1443,17 @@ function hsPaint(list) {
   send.querySelector('span').textContent = !waiting.length
     ? 'NOTHING TO COPY'
     : `COPY ${waiting.length} ${waiting.length === 1 ? 'SONG' : 'SONGS'} TO HEADSET`;
-  $('hsCopy').disabled = !ready || hs.busy;
   $('hsRefresh').disabled = hs.busy;
+  markOnGoggles();
+}
+
+// The songs on the goggles also get a small mark on their cards in the
+// library, so it is clear which ones would be sent for nothing.
+function markOnGoggles() {
+  const on = new Set(((hs.list && hs.list.songs) || []).map((s) => String(s.name).replace(/\.indies$/i, '').toLowerCase()));
+  document.querySelectorAll('#libGrid .lib-file').forEach((row) => {
+    row.classList.toggle('on-gog', on.has(String(row.dataset.name || '').toLowerCase()));
+  });
 }
 
 async function loadHeadset(now) {
@@ -1356,43 +1489,143 @@ async function hsSendAll() {
   await loadHeadset(true);
 }
 
-async function hsSaveCopy() {
-  if (hs.busy) return;
-  hs.busy = true;
-  hsPaint(hs.list);
-  const note = $('hsProgress');
-  note.textContent = 'Bringing the headset songs to this PC…';
-  try {
-    const dir = await goHeadsetCopy();
-    if (dir) goOpenPath(dir);
-    note.textContent = 'The copy is open in Explorer. It is a copy only — the songs stay on the headset. ' + dir;
-    toast('The copy is open in Explorer');
-  } catch (err) {
-    note.textContent = String(err);
-    toast('The songs could not be copied from the headset', 'bad');
-  }
-  hs.busy = false;
-  await loadHeadset(true);
+
+/* ---------- files on the headset ---------- */
+
+// The same kind of window Explorer gives for a disk: walk into folders, look
+// at what is there, remove what is no longer wanted. It works over the cable,
+// so nothing has to be copied to the PC first.
+const hsFiles = { at: '', folder: null };
+
+function hsCrumbPaint(folder) {
+  const box = $('hsCrumbs');
+  if (!box) return;
+  box.innerHTML = '';
+  const parts = String((folder && folder.path) || '/').split('/').filter(Boolean);
+  const addCrumb = (label, target, last) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'crumb' + (last ? ' here' : '');
+    b.textContent = label;
+    b.title = target;
+    b.onclick = () => hsFilesLoad(target);
+    box.appendChild(b);
+    if (!last) {
+      const sep = document.createElement('span');
+      sep.className = 'crumb-sep';
+      sep.textContent = '/';
+      box.appendChild(sep);
+    }
+  };
+  addCrumb('Headset', '/', parts.length === 0);
+  parts.forEach((part, i) => addCrumb(part, '/' + parts.slice(0, i + 1).join('/'), i === parts.length - 1));
 }
 
-$('hsRefresh').onclick = () => loadHeadset(true);
-$('hsCopy').onclick = () => hsSaveCopy();
+function hsFileRow(entry, folder) {
+  const row = document.createElement('div');
+  row.className = 'file-row' + (entry.dir ? ' is-dir' : '');
+  const base = String((folder && folder.path) || '/').replace(/\/+$/, '');
+  const full = base + '/' + entry.name;
+  const icon = entry.dir
+    ? '<svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';
+  row.innerHTML = '<span class="file-icon">' + icon + '</span>' +
+    '<span class="file-name"></span>' +
+    '<span class="file-meta">' + (entry.dir ? 'folder' : bytes(entry.size)) + '</span>' +
+    '<span class="file-when"></span>';
+  row.querySelector('.file-name').textContent = entry.name;
+  row.querySelector('.file-when').textContent = entry.when || '';
+  if (entry.dir) {
+    row.tabIndex = 0;
+    row.title = 'Open this folder';
+    row.onclick = () => hsFilesLoad(full);
+    row.onkeydown = (ev) => { if (ev.code === 'Enter') hsFilesLoad(full); };
+  }
+  if (folder && folder.canDelete) {
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'file-del';
+    del.textContent = 'Delete';
+    del.title = 'Remove ' + entry.name + ' from the headset';
+    let armed = 0;
+    del.onclick = async (ev) => {
+      ev.stopPropagation();
+      if (!armed) {
+        del.textContent = 'Delete?';
+        del.classList.add('armed');
+        armed = setTimeout(() => {
+          armed = 0;
+          del.textContent = 'Delete';
+          del.classList.remove('armed');
+        }, 4000);
+        return;
+      }
+      clearTimeout(armed);
+      armed = 0;
+      del.disabled = true;
+      try {
+        await goHeadsetDelete(full);
+        toast('Deleted ' + entry.name + ' from the headset');
+        hsFilesLoad(folder.path);
+        loadHeadset(true);
+      } catch (err) {
+        del.disabled = false;
+        del.textContent = 'Delete';
+        del.classList.remove('armed');
+        toast(String(err || 'The headset refused to delete it'), 'bad');
+      }
+    };
+    row.appendChild(del);
+  }
+  return row;
+}
+
+async function hsFilesLoad(where) {
+  if (typeof goHeadsetFiles !== 'function') return;
+  const box = $('hsFiles');
+  const note = $('hsFilesNote');
+  if (!box) return;
+  box.innerHTML = '<p class="hs-empty">Reading the headset…</p>';
+  let folder;
+  try {
+    folder = await goHeadsetFiles(where || '');
+  } catch (err) {
+    box.innerHTML = '';
+    if (note) note.textContent = String(err || 'The headset did not answer.');
+    return;
+  }
+  hsFiles.at = (folder && folder.path) || where || '';
+  hsFiles.folder = folder || null;
+  if (note) {
+    note.textContent = (folder && folder.problem)
+      ? folder.problem
+      : (folder && folder.free ? 'Room left on the headset: ' + folder.free : '');
+  }
+  hsCrumbPaint(folder);
+  box.innerHTML = '';
+  if (folder && folder.parent && !folder.problem) {
+    const up = document.createElement('div');
+    up.className = 'file-row is-up';
+    up.tabIndex = 0;
+    up.innerHTML = '<span class="file-icon">↑</span><span class="file-name">Up one folder</span>';
+    up.onclick = () => hsFilesLoad(folder.parent);
+    up.onkeydown = (ev) => { if (ev.code === 'Enter') hsFilesLoad(folder.parent); };
+    box.appendChild(up);
+  }
+  const entries = (folder && folder.entries) || [];
+  if (!entries.length && folder && !folder.problem) {
+    box.insertAdjacentHTML('beforeend', '<p class="hs-empty">This folder is empty.</p>');
+  }
+  entries.forEach((e) => box.appendChild(hsFileRow(e, folder)));
+}
+
+$('hsGoSongs').onclick = () => hsFilesLoad('');
+$('hsGoSd').onclick = () => hsFilesLoad('/sdcard');
+$('hsGoRoot').onclick = () => hsFilesLoad('/');
+
+$('hsRefresh').onclick = () => { loadHeadset(true); hsFilesLoad(hsFiles.at); };
 $('hsSend').onclick = () => hsSendAll();
 $('hsState').onclick = () => loadHeadset(true);
-$('btnSendHeadset').onclick = async () => {
-  showView('headset');
-  await loadHeadset(true);
-  const state = (hs.list && hs.list.state) || {};
-  if (!state.ready) {
-    toast(state.title || 'The headset is not connected', 'bad');
-    return;
-  }
-  if (!((hs.list && hs.list.missing) || []).length) {
-    toast('Every built song is already on the headset');
-    return;
-  }
-  hsSendAll();
-};
 
 async function boot() {
   gogCheck();

@@ -79,9 +79,9 @@ Each pack becomes one `.indies` file in the output folder. Inside it:
 The `.indies` file is complete on its own: copy it to your headset, into the folder the game
 reads custom songs from, and it appears in the game. No extra settings are needed.
 
-## 5. Sources tab
+## 5. Search & download tab
 
-![The Sources tab — places that share packs](img/window-sources.png)
+![The Search & download tab — places that share packs](img/window-sources.png)
 
 This tab finds packs for you. Type a song, artist or game into **Search packs** and press
 **Search**: the app asks two libraries at once — **RhythmVerse** and **Chorus Encore** — and
@@ -112,7 +112,36 @@ a new search, and **Clear finished** wipes them at any moment.
 The lower part of the tab remains a short list of places that share packs, with a one-line
 description of each; clicking one of those cards opens the site in your browser.
 
-## 6. Build tab
+## 6. Headset tab
+
+![The Headset tab — the songs on the goggles and their memory](img/window-headset.png)
+
+Plug the goggles in with the USB cable and open this tab. The picture and name of the headset
+appear next to the connection status, so you can be sure the right one is plugged in — Quest 3,
+Quest 3S, Quest 2, Quest Pro and Pico 4 are recognised; if the model cannot be read, the status
+is shown without a picture rather than with a wrong one.
+
+- **On the headset** lists the songs already on the goggles, with their size.
+- **Waiting in the output folder** lists the songs built on this PC that are not on the goggles
+  yet. **COPY TO HEADSET** copies them across, with a count as it goes.
+- **Files on the headset** is the whole memory of the goggles: **Songs** jumps to the game's
+  folder, **Memory card** to the card, **Everything** to the top. Click a folder to look inside,
+  use the breadcrumb to go back up, and the bin next to a file deletes it — from the app,
+  without Explorer.
+
+Two other ways to move songs:
+
+- In the **.indies Library** tab, tick the songs you want (the box at the top ticks all of
+  them) and press **Send to headset**. Only the ticked songs are copied, and the button shows
+  how many are waiting.
+- **Show a copy in Explorer** copies the songs from the goggles into a normal folder on this PC
+  and opens it in Windows, because Windows itself does not show the game's folder over the
+  cable. The copy is for looking — deleting from it leaves the songs on the goggles.
+
+If the goggles are unplugged while the tab is open, the status says so and the lists empty
+themselves; plugging the cable back in brings everything back on its own.
+
+## 7. Build tab
 
 ![The Build tab — queue, progress and activity log](img/window-build.png)
 
@@ -137,7 +166,7 @@ doing. Click it to expand the full record; it is the first thing to check if som
 wrong. Only packs that are not built yet are converted; nothing in your packs folder is moved
 or deleted.
 
-## 7. Library tab
+## 8. Library tab
 
 ![The Library tab — built songs and the preview player](img/window-library.png)
 
@@ -147,7 +176,7 @@ the artwork, and the one in the player, scrubs anywhere in the song. **Open fold
 the output folder in File Explorer, and **Refresh** re-reads it — handy when you add files
 from somewhere else.
 
-## 8. Settings tab
+## 9. Settings tab
 
 ![The Settings tab — folders, build options and credits](img/window-settings.png)
 
@@ -164,7 +193,7 @@ Settings save themselves — there is no Save button. They live in `%APPDATA%\In
 (`config.json`, plus `skipped.json` for packs the app could not read). Deleting those files
 only restores the defaults and forgets which songs were already built.
 
-## 9. Keeping the app up to date
+## 10. Keeping the app up to date
 
 ![The update bar](img/window-update.png)
 
@@ -187,7 +216,7 @@ If a download is interrupted, the old program is left untouched and still works.
 live in a folder your account can write to — an update cannot replace a program inside
 `C:\Program Files`, so keep the app in your own folder (Desktop, Documents, USB stick).
 
-## 10. Reading the statuses
+## 11. Reading the statuses
 
 | Status | Meaning | What to do |
 | --- | --- | --- |
@@ -198,7 +227,7 @@ live in a folder your account can write to — an update cannot replace a progra
 
 Keyboard shortcuts: `Ctrl+B` starts a build, `Esc` closes the folder picker.
 
-## 11. When something does not work
+## 12. When something does not work
 
 | Symptom | Cause and fix |
 | --- | --- |
@@ -214,7 +243,7 @@ Keyboard shortcuts: `Ctrl+B` starts a build, `Esc` closes the folder picker.
 | The update bar does not appear | there is no newer version, or the app could not reach GitHub (offline, firewall). **Settings → Check for Updates** says which |
 | The update fails or the version does not change | the app sits in a folder your account cannot write to, typically `C:\Program Files`; move the app to your own folder and run it from there |
 
-## 12. Command line version
+## 13. Command line version
 
 Next to the window version sits `IndiesBuilder-cli.exe` — the same tool, started from a
 command prompt. It prints progress as it goes, which makes it useful for scripts and for
@@ -238,13 +267,13 @@ IndiesBuilder-cli.exe "D:\Downloads\Sonne.zip" "D:\Downloads\Rammstein"
 At the end it prints a summary: how many songs were built, how many were skipped, and how
 long it took.
 
-## 13. Privacy
+## 14. Privacy
 
 The app never uploads your files and collects no data. The only things it sends online are
 the question "do you know the cover for this song?" and the download of that image, and only
 when **Fetch missing artwork** is enabled.
 
-## 14. For the technical: building from source
+## 15. For the technical: building from source
 
 Requirements: Go 1.21+, a C compiler (MinGW-w64), CMake and Ninja (to build the Vorbis/Opus
 libraries kept in `_libs`).
@@ -283,7 +312,7 @@ the test fixtures.
 
 Tests: part of the build script (`-RunTests`), or `go test ./...` once the libraries in `_libs` are built.
 
-## 15. Credits and trademarks
+## 16. Credits and trademarks
 
 Made by **Rafał Brzozowski** — <https://github.com/rafalbrzozow-cyber> ·
 <mailto:rafalbrzozow@gmail.com>. Pack sharing and help: the Smash Drums community on Discord,

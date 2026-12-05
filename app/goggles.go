@@ -30,6 +30,10 @@ type GogglesState struct {
 	Title  string `json:"title"`
 	Detail string `json:"detail"`
 	Model  string `json:"model"`
+	Name   string `json:"name"`
+	Maker  string `json:"maker"`
+	Device string `json:"device"`
+	Art    string `json:"art"`
 	Serial string `json:"serial"`
 	Songs  int    `json:"songs"`
 	Ready  bool   `json:"ready"`
@@ -99,7 +103,7 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 	}
 
 	d := pickDevice(devs)
-	base := GogglesState{Model: d.Model, Serial: d.Serial}
+	base := GogglesState{Model: d.Model, Serial: d.Serial, Name: d.Model}
 	switch d.State {
 	case "unauthorized":
 		base.State = "waiting"
@@ -113,6 +117,19 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 		return base
 	}
 
+	// The headset answers: ask it who it is, so the window can show the right
+	// picture and write the maker's name next to the connection dot.
+	props := gogglesProps(adb, d.Serial, run)
+	base.Device = props["ro.product.device"]
+	base.Maker = props["ro.product.manufacturer"]
+	if market := strings.TrimSpace(props["ro.product.marketname"]); market != "" {
+		base.Model = market
+	} else if model := strings.TrimSpace(props["ro.product.model"]); model != "" && base.Model == "" {
+		base.Model = model
+	}
+	base.Name = gogglesName(base.Maker, base.Model)
+	base.Art = gogglesArtKey(base.Model, base.Device, base.Maker)
+
 	// The headset answers, so look for the folder the game reads songs from.
 	if ls, lsErr := run(adb, "-s", d.Serial, "shell", "ls", "-d", smashFolder, "2>/dev/null"); folderReady(ls, lsErr) {
 		songs := 0
@@ -122,7 +139,7 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 		base.State = "ready"
 		base.Ready = true
 		base.Songs = songs
-		base.Title = nameOr(d.Model, "Headset") + " ready"
+		base.Title = nameOr(base.Name, "Headset") + " ready"
 		base.Detail = songsNote(songs)
 		return base
 	}
@@ -130,12 +147,12 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 	// No folder yet: either the game is missing, or it was never started.
 	if pkgs, _ := run(adb, "-s", d.Serial, "shell", "pm", "list", "packages", smashPackage); !strings.Contains(pkgs, smashPackage) {
 		base.State = "noapp"
-		base.Title = nameOr(d.Model, "Headset") + " connected"
+		base.Title = nameOr(base.Name, "Headset") + " connected"
 		base.Detail = "Smash Drums is not installed on it."
 		return base
 	}
 	base.State = "nofolder"
-	base.Title = nameOr(d.Model, "Headset") + " connected"
+	base.Title = nameOr(base.Name, "Headset") + " connected"
 	base.Detail = "Open Smash Drums once, so it makes its songs folder."
 	return base
 }
@@ -143,7 +160,7 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 func songsNote(n int) string {
 	switch n {
 	case 0:
-		return "Nothing sent yet — songs dropped here show up in the game."
+		return "No songs on it yet — send some across."
 	case 1:
 		return "1 song is already on it."
 	default:

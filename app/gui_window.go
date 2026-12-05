@@ -52,10 +52,11 @@ func runWindow(startPacks []string) {
 		return a.goggles()
 	})
 	// The headset view: what is on the goggles, copying songs across, and
-	// bringing a copy back to a folder on this PC.
+	// looking around inside its memory.
 	must("goHeadsetList", a.headsetList)
 	must("goSendSong", a.sendSong)
-	must("goHeadsetCopy", a.saveHeadsetCopy)
+	must("goHeadsetFiles", a.headsetFiles)
+	must("goHeadsetDelete", a.headsetDelete)
 	// The Sources view: search RhythmVerse and Chorus Encore, hear a sample,
 	// pull the pack in.
 	must("goChartSearch", searchAllCharts)
@@ -205,6 +206,20 @@ func buildPage() (string, error) {
 	page = strings.Replace(page, "//__JS__", string(js), 1)
 	page = strings.ReplaceAll(page, "__HERO__", dataURI("ui/assets/hero.jpg", "image/jpeg"))
 	page = strings.ReplaceAll(page, "__ICON__", bytesURI(brandMark(), "image/png"))
+	// The goggles, drawn once and pasted in: one picture per model, so the
+	// window can show what is plugged in without any files beside the program.
+	for token, picture := range map[string]string{
+		"__ART_QUEST3S__":  "ui/assets/goggles-quest3s.png",
+		"__ART_QUEST3__":   "ui/assets/goggles-quest3.png",
+		"__ART_QUEST2__":   "ui/assets/goggles-quest2.png",
+		"__ART_QUESTPRO__": "ui/assets/goggles-questpro.png",
+		"__ART_PICO4__":    "ui/assets/goggles-pico4.png",
+		// No picture for a headset we do not know: an empty address hides the
+		// image, which is better than showing somebody else's goggles.
+		"__ART_GOGGLES__": "",
+	} {
+		page = strings.ReplaceAll(page, token, dataURI(picture, "image/png"))
+	}
 	page = strings.ReplaceAll(page, "__VERSION__", AppVersion)
 	return page, nil
 }

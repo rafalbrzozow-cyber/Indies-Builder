@@ -1,0 +1,10 @@
+Pictures of the goggles (PNG, transparent background) come from the public
+headset catalogue at vr-compare.com, which publishes the manufacturers' own
+product renders:
+  goggles-quest3.png   Meta Quest 3
+  goggles-quest3s.png  Meta Quest 3S
+  goggles-quest2.png   Meta Quest 2
+  goggles-questpro.png Meta Quest Pro
+  goggles-pico4.png    Pico 4
+When the program cannot tell which goggles are plugged in, it shows no picture
+rather than a wrong one.

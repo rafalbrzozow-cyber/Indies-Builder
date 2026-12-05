@@ -1,7 +1,6 @@
 package main
 
-// Copying songs to the headset, and bringing a copy of what is there back to
-// this PC so the owner can look at it in the ordinary Windows folder window.
+// Copying finished songs from the output folder to the headset.
 
 import (
 	"fmt"
@@ -16,23 +15,12 @@ type HeadsetList struct {
 	Songs   []HeadsetSong `json:"songs"`
 	Missing []HeadsetSong `json:"missing"`
 	Problem string        `json:"problem"`
-	CopyDir string        `json:"copyDir"`
-}
-
-// headsetCopyDir is the folder on this PC where a copy of the headset songs
-// lands. It is a real folder, so the owner can open it in Windows.
-func headsetCopyDir() string {
-	base := logDir()
-	if base == "" {
-		return ""
-	}
-	return filepath.Join(base, "songs-from-headset", "Indies")
 }
 
 // headsetList reads the cable and both song lists in one go.
 func (a *App) headsetList() HeadsetList {
 	state := a.goggles()
-	out := HeadsetList{State: state, Songs: []HeadsetSong{}, Missing: []HeadsetSong{}, CopyDir: headsetCopyDir()}
+	out := HeadsetList{State: state, Songs: []HeadsetSong{}, Missing: []HeadsetSong{}}
 	local := outputSongs(a.settings.OutputDir)
 	if !state.Ready {
 		// Even unplugged, the window can show what would be sent.
@@ -71,31 +59,4 @@ func (a *App) sendSong(name string) error {
 	forgetGoggles()
 	a.addLog("Sent to the headset: " + name)
 	return nil
-}
-
-// saveHeadsetCopy pulls everything from the headset into a folder on this PC
-// and answers its path, so the window can open it in Windows.
-func (a *App) saveHeadsetCopy() (string, error) {
-	state := a.goggles()
-	if !state.Ready {
-		return "", fmt.Errorf("%s", state.Title)
-	}
-	dir := headsetCopyDir()
-	if dir == "" {
-		return "", fmt.Errorf("no place on this PC to keep the copy")
-	}
-	holding := filepath.Dir(dir)
-	os.RemoveAll(holding)
-	if err := os.MkdirAll(holding, 0o755); err != nil {
-		return "", fmt.Errorf("the copy folder could not be made")
-	}
-	// The helper copies the folder itself, so its name must be the one expected.
-	if _, err := runAdb(findAdb(), "-s", state.Serial, "pull", smashFolder, holding); err != nil {
-		return "", fmt.Errorf("the headset refused to send the songs — check the cable")
-	}
-	if _, err := os.Stat(dir); err != nil {
-		return "", fmt.Errorf("the songs did not arrive on this PC")
-	}
-	a.addLog("Saved a copy of the headset songs in " + dir)
-	return dir, nil
 }
