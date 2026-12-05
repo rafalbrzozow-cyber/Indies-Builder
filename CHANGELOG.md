@@ -2,6 +2,12 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.4.3 — December 2026
+
+- **The install button also lives in Settings.** That panel could announce a new version and
+  offer only *Check for Updates*; the same **Update & Restart** button the bar at the top
+  carries now appears next to the message and vanishes when there is nothing to install.
+
 ## 1.4.2 — December 2026
 
 - **The app updates itself.** Shortly after start it asks GitHub for the newest release; when

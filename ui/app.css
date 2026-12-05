@@ -386,6 +386,9 @@ input { font: inherit; }
 .btn.danger { color: #FCA5A5; border-color: rgba(239, 68, 68, .3); }
 .btn.danger:hover:not(:disabled) { background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .5); }
 .btn.danger:disabled { color: var(--dimmer); border-color: var(--line); }
+/* Two buttons on one row (check, then install once a release is found). */
+.field-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.field-actions .btn[hidden] { display: none; }
 
 .prog { display: flex; flex-direction: column; gap: 9px; }
 .prog-head {

@@ -658,6 +658,9 @@ let updateInfo = { available: false };
 function paintUpdate(info) {
   updateInfo = info || { available: false };
   $('updateBar').hidden = !updateInfo.available;
+  // The same offer sits in Settings, right where the answer appears — without
+  // it the panel could say a version is ready and show no way to install it.
+  $('btnInstallUpdate').hidden = !updateInfo.available;
   if (updateInfo.available) $('updateVer').textContent = updateInfo.version || '';
   if (updateInfo.note) $('updateNote').textContent = updateInfo.note;
 }
@@ -688,10 +691,13 @@ async function checkUpdates(auto) {
 }
 
 $('btnCheckUpdates').onclick = () => checkUpdates(false);
-$('updateGo').onclick = async () => {
+
+// Shared by the bar at the top and the button in Settings: hand the update over
+// to the program, which downloads it, swaps the file and reopens itself.
+async function installUpdate(btn) {
   if (typeof goApplyUpdate !== 'function') return;
-  const btn = $('updateGo');
-  const label = btn.querySelector('span');
+  const label = btn.querySelector('span') || btn;
+  const idle = label.textContent;
   btn.disabled = true;
   label.textContent = 'RESTARTING…';
   let problem = '';
@@ -703,9 +709,11 @@ $('updateGo').onclick = async () => {
   // No answer means the program is closing to open the fresh copy.
   if (!problem) return;
   btn.disabled = false;
-  label.textContent = 'UPDATE & RESTART';
+  label.textContent = idle;
   toast(problem, 'bad');
-};
+}
+$('updateGo').onclick = () => installUpdate($('updateGo'));
+$('btnInstallUpdate').onclick = () => installUpdate($('btnInstallUpdate'));
 $('updateHide').onclick = () => ($('updateBar').hidden = true);
 
 /* ---------- folder picker ---------- */

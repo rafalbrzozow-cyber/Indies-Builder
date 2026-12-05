@@ -146,14 +146,15 @@ only restores the defaults and forgets which songs were already built.
 You never have to look for a new version yourself. Shortly after the window opens, the app asks
 GitHub (the site the program is published on) whether something newer exists.
 
-- **A bar appears at the top of the window** — "Version 1.4.2 is ready". One click on
+- **A bar appears at the top of the window** — "Version 1.4.3 is ready". One click on
   **UPDATE & RESTART** downloads the new program, swaps it in and reopens the app. Folders,
   settings and finished songs stay exactly where they are.
 - **Nothing happens** when there is no newer version or no internet — the app just works as
   before.
 - **Not now** (the small ✕ on the bar) hides it until the next start.
-- **Settings → Version** shows the copy you are running plus a **Check for Updates** button,
-  if you do not want to wait for the next start.
+- **Settings → Check for a newer version** shows the copy you are running, a **Check for
+  Updates** button for people who would rather press one, and — once a release is found — the
+  same **Update & Restart** button, so nothing has to be found elsewhere.
 - The version is also printed at the bottom of the sidebar.
 
 The previous program is kept briefly as `IndiesBuilder.exe.old` and removed on the next start.
