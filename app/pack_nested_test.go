@@ -202,11 +202,11 @@ func TestFolderWithTwoPacksIsRejected(t *testing.T) {
 
 // A real pack whose audio is an MP3 or a FLAC must convert all the way through.
 func TestConvertPackWithMP3Audio(t *testing.T) {
-	convertAudioPack(t, "mp3", filepath.Join("audio", "testdata", "mono-id3.mp3"))
+	convertAudioPack(t, "mp3", filepath.Join("..", "audio", "testdata", "mono-id3.mp3"))
 }
 
 func TestConvertPackWithFLACAudio(t *testing.T) {
-	convertAudioPack(t, "flac", filepath.Join("audio", "testdata", "s16-stereo.flac"))
+	convertAudioPack(t, "flac", filepath.Join("..", "audio", "testdata", "s16-stereo.flac"))
 }
 
 func convertAudioPack(t *testing.T, ext, fixture string) {
@@ -263,7 +263,7 @@ func TestBuildSongInputAcceptsMP3AndFLAC(t *testing.T) {
 		{"flac", "s16-stereo.flac", []byte("fLaC")},
 	}
 	for _, c := range cases {
-		data, err := os.ReadFile(filepath.Join("audio", "testdata", c.file))
+		data, err := os.ReadFile(filepath.Join("..", "audio", "testdata", c.file))
 		if err != nil {
 			t.Fatalf("%s fixture: %v", c.name, err)
 		}

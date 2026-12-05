@@ -97,6 +97,9 @@ powershell -ExecutionPolicy Bypass -File scripts/build_win.ps1
 The script fetches and builds the audio libraries (Vorbis/Opus, kept in `_libs`), prepares
 the app icon, and produces both programs in the repository root.
 
+The program's own code lives in `app/`, one small file per job; the repository root keeps the
+documentation — `README.md`, `CHANGELOG.md`, `LICENSE`, `docs/` — and the build scripts.
+
 The tests only compile once those audio libraries exist, so they are run by the same script
 rather than by hand:
 

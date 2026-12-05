@@ -2,6 +2,36 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.0 — December 2026
+
+- **Two libraries in one search.** The Sources tab now asks RhythmVerse and Chorus Encore at
+  the same time: artist, album, year, length, size, cover art and how many people downloaded
+  it, one card per song, with pages to leaf through. A coloured tag on every card names the
+  library it comes from, the line above the list counts both, and a library that stays silent
+  is reported there instead of emptying the list.
+- **Listen before you build.** Every result plays a short sample, and the player opens the
+  full song in the Spotify program on the computer — already searching for that artist and
+  title — falling back to the Spotify website only when the program is missing.
+- **One click into the packs folder.** **Download** brings the pack straight in, ready for the
+  Build tab — including files kept on Google Drive (single files and **whole folders**, which
+  land as a ready pack folder), MediaFire, shortened links and Chorus Encore's own `.sng`
+  packs. Results kept somewhere the app cannot reach say why and offer **Open page** instead.
+  A downloads list shows live progress, a name that already exists gets a number, and nothing
+  already in the packs folder is touched.
+- **The downloads list empties itself.** Finished and failed entries clear when a new search
+  starts, and **Clear finished** wipes them at any moment — the list only shows what is being
+  fetched now.
+- **Songs keep their real length.** Some source files store the sound in several pieces per
+  record and only the first piece was read, so the music came out short and the game played it
+  fast while the notes stayed put. Every piece is read now, and a check in the build refuses a
+  song whose sound does not match the length the source declares.
+- **A restart no longer starts over.** The program remembers which packs already have a
+  finished song in the output folder, so opening the window again shows that work as done
+  instead of offering to convert it a second time.
+- **Tidier under the hood.** The program's code now lives in the `app/` folder, one small file
+  per job, while the repository root keeps the documentation — the same behaviour, easier to
+  follow and to extend.
+
 ## 1.4.3 — December 2026
 
 - **The install button also lives in Settings.** That panel could announce a new version and

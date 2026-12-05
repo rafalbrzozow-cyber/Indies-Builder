@@ -23,8 +23,8 @@ import (
 // AppVersion is the number the program calls itself and the number the update
 // check compares against. The release build stamps the real one:
 //
-//	go build -ldflags "-X main.AppVersion=1.4.2"
-var AppVersion = "1.3.0"
+//	cd app && go build -ldflags "-X main.AppVersion=1.5.0"
+var AppVersion = "1.5.0"
 
 const (
 	releaseAPI = "https://api.github.com/repos/rafalbrzozow-cyber/Indies-Builder/releases/latest"

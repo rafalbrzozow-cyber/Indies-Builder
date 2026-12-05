@@ -68,6 +68,16 @@ function openLink(url) {
   }
 }
 
+// A song on Spotify: the program on this computer when it is there, the website
+// when it is not. The program opens with the song already found.
+function openSpotify(query) {
+  if (typeof goOpenSpotify === 'function') {
+    goOpenSpotify(query).catch(() => toast('Could not open Spotify', 'bad'));
+    return;
+  }
+  openLink('https://open.spotify.com/search/' + encodeURIComponent(query));
+}
+
 /* ---------- boot state ---------- */
 
 function counts() {
@@ -589,7 +599,7 @@ audio.onpause = () => $('player').classList.remove('playing');
 audio.onended = () => $('player').classList.remove('playing');
 audio.onerror = () => {
   if (!audio.getAttribute('src')) return;
-  toast('This file has no preview inside', 'bad');
+  toast(String(playing.key).startsWith('sample:') ? 'The sample could not be played' : 'This file has no preview inside', 'bad');
   closePlayer();
 };
 
@@ -623,6 +633,292 @@ document.addEventListener('keydown', (ev) => {
   if (audio.paused) audio.play().catch(() => { });
   else audio.pause();
 });
+
+/* ---------- RhythmVerse search ---------- */
+
+// One place that answers "how does this row look": the same tone and initials
+// the pack cards use, so the search feels part of the program.
+function toneOf(text) {
+  let hue = 0;
+  for (let i = 0; i < text.length; i++) hue = (hue * 31 + text.charCodeAt(i)) % 360;
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  const initials = (words.length === 1 ? words[0].slice(0, 2) : words.slice(0, 2).map((w) => w[0]).join('')).toUpperCase() || '♪';
+  return { hue, initials };
+}
+
+function fmtSize(bytes) {
+  if (!bytes) return '';
+  const mb = bytes / (1024 * 1024);
+  if (mb >= 1000) return (mb / 1024).toFixed(1).replace('.', ',') + ' GB';
+  if (mb >= 1) return mb.toFixed(1).replace('.', ',') + ' MB';
+  return Math.max(1, Math.round(bytes / 1024)) + ' kB';
+}
+
+const charts = { text: '', page: 1, hits: [], more: false, total: 0, note: '', open: {} };
+
+function chartMsg(text, bad) {
+  const el = $('rvMsg');
+  el.textContent = text || '';
+  el.className = 'rv-msg' + (bad ? ' err' : '');
+}
+
+function chartRowHTML(hit, i) {
+  const { hue, initials } = toneOf(hit.artist + ' ' + hit.title);
+  const bits = [hit.album, hit.year ? String(hit.year) : '', hit.length ? fmtTime(hit.length) : '', fmtSize(hit.size), hit.downloads ? hit.downloads + ' downloads' : '']
+    .filter(Boolean)
+    .map(esc)
+    .join(' · ');
+  const tags = [];
+  if (hit.source) tags.push('<span class="rv-tag src" title="The site this chart came from">' + esc(hit.source) + '</span>');
+  tags.push('<span class="rv-tag">' + esc(hit.format) + '</span>');
+  if (!hit.canGet) tags.push('<span class="rv-tag warn" title="' + esc(hit.why) + '">open the page to get it</span>');
+  const art = hit.cover
+    ? '<img src="' + esc(hit.cover) + '" alt="" loading="lazy" onerror="this.remove()">'
+    : '<span>' + esc(initials) + '</span>';
+  const get = hit.canGet
+    ? '<button class="btn small" data-act="get" data-i="' + i + '">Download</button>'
+    : '<button class="btn small" data-act="page" data-i="' + i + '">Open page</button>';
+  return (
+    '<div class="rv-card" style="--h:' + hue + '">' +
+    '<div class="rv-art">' + art + '</div>' +
+    '<div class="rv-body">' +
+    '<div class="rv-title">' + esc(hit.artist + ' — ' + hit.title) + '</div>' +
+    '<div class="rv-sub">' + bits + '</div>' +
+    '<div class="rv-tags">' + tags.join('') + '</div>' +
+    '</div>' +
+    '<div class="rv-acts">' +
+    '<button class="rv-ico" data-act="hear" data-i="' + i + '" title="Play a 30-second sample">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 5.5v13l11-6.5z"/></svg></button>' +
+    (hit.video
+      ? '<button class="rv-ico" data-act="video" data-i="' + i + '" title="The clip the chart page carries">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="2.5" y="5.5" width="19" height="13" rx="3"/><path d="M10.5 9.5v5l4.5-2.5z"/></svg></button>'
+      : '') +
+    '<button class="rv-ico" data-act="spotify" data-i="' + i + '" title="Hear it on Spotify">' +
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.2"/><path d="M7.2 15.4c2.6-.8 6.6-.7 9.4.6"/><path d="M6.8 12.2c3.1-1 7.6-.8 10.6.8"/><path d="M6.6 9c3.6-1.2 8.7-1 11.9 1"/></svg></button>' +
+    (hit.page
+      ? '<button class="rv-ico" data-act="page" data-i="' + i + '" title="Open the chart page in the browser">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V7.5A1.5 1.5 0 0 1 5 6h4.5"/></svg></button>'
+      : '') +
+    get +
+    '</div></div>'
+  );
+}
+
+function sourceTally(list) {
+  const counts = {};
+  (list || []).forEach((h) => {
+    const key = h.source || 'other';
+    counts[key] = (counts[key] || 0) + 1;
+  });
+  return Object.keys(counts)
+    .map((k) => k + ' ' + counts[k])
+    .join(' · ');
+}
+
+function chartRender() {
+  const list = $('rvList');
+  list.innerHTML = charts.hits.map(chartRowHTML).join('');
+  $('rvMoreBtn').hidden = !charts.more;
+  if (charts.hits.length) {
+    const tally = sourceTally(charts.hits);
+    let text = 'Showing ' + charts.hits.length + ' of ' + charts.total + ' drum charts';
+    if (tally) text += ' — ' + tally;
+    if (charts.note) text += '. ' + charts.note;
+    chartMsg(text, !!charts.note);
+  }
+}
+
+async function chartSearch(text, page) {
+  if (typeof goChartSearch !== 'function') return;
+  const btn = $('rvSearchBtn');
+  btn.disabled = true;
+  chartMsg(page > 1 ? 'Loading more…' : 'Looking through RhythmVerse and Chorus Encore…');
+  try {
+    const got = (await goChartSearch(text, page)) || {};
+    if (!got.ok) {
+      if (page === 1) {
+        charts.hits = [];
+        charts.more = false;
+        charts.note = '';
+        $('rvList').innerHTML = '';
+      }
+      chartMsg(got.error || 'Neither site answered.', true);
+      return;
+    }
+    charts.text = text;
+    charts.page = page;
+    charts.total = got.total || 0;
+    charts.more = !!got.more;
+    charts.note = got.note || '';
+    charts.hits = page > 1 ? charts.hits.concat(got.hits || []) : got.hits || [];
+    if (!charts.hits.length) {
+      $('rvList').innerHTML = '';
+      $('rvMoreBtn').hidden = true;
+      chartMsg('No drum charts for that name — try another artist.', true);
+      return;
+    }
+    chartRender();
+  } catch (err) {
+    chartMsg('The search could not finish.', true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// A sample plays through the same bar as pack previews, so there is one place
+// to pause or scrub, whichever sound is running.
+function playSample(title, cover, src) {
+  if (playing.key !== 'sample:' + src) {
+    audio.pause();
+    audio.src = src;
+    playing.key = 'sample:' + src;
+    const { hue, initials } = toneOf(title);
+    $('plTitle').textContent = title;
+    $('plInitials').textContent = initials;
+    $('plArt').style.setProperty('--h', hue);
+    $('plNow').textContent = '0:00';
+    $('plLen').textContent = '0:00';
+    $('plSeek').value = '0';
+    $('plSeek').style.setProperty('--p', '0%');
+    const img = $('plArt').querySelector('img');
+    if (cover) {
+      img.src = cover;
+      img.classList.remove('broken');
+    } else {
+      img.removeAttribute('src');
+      img.classList.add('broken');
+    }
+    $('player').hidden = false;
+    if (playing.row) playing.row.classList.remove('playing');
+    playing.row = null;
+  }
+  audio.play().catch(() => toast('The sample could not be played', 'bad'));
+}
+
+async function chartHear(hit) {
+  chartMsg('Looking for a sample of ' + hit.title + '…');
+  try {
+    const got = (await goChartListen(hit.artist, hit.title)) || {};
+    if (!got.ok) {
+      chartMsg(got.error || 'No sample found.', true);
+      return;
+    }
+    chartMsg('Playing a 30-second sample: ' + got.match);
+    playSample(got.match, got.art, got.url);
+  } catch (err) {
+    chartMsg('No sample found — try the YouTube button.', true);
+  }
+}
+
+function fmtBytesPair(done, total) {
+  if (!total) return fmtSize(done) + ' so far';
+  return fmtSize(done) + ' of ' + fmtSize(total);
+}
+
+function renderDownloads(list) {
+  const box = $('rvDl');
+  const items = (list || []).slice(0, 6);
+  if (!items.length) {
+    box.hidden = true;
+    box.innerHTML = '';
+    return;
+  }
+  box.hidden = false;
+  const rows = items
+    .map((it) => {
+      const name = esc(it.artist + ' — ' + it.title);
+      if (it.state === 'downloading') {
+        const pct = it.total ? Math.min(100, (it.done / it.total) * 100) : 12;
+        return (
+          '<div class="rv-job"><div class="rv-job-top"><span>' + name + '</span>' +
+          '<span class="rv-job-end">' + esc(fmtBytesPair(it.done, it.total)) +
+          '<button class="rv-ico tiny rvStop" type="button" title="Stop downloading">' +
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
+          '</span></div>' +
+          '<div class="rv-bar' + (it.total ? '' : ' idle') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>'
+        );
+      }
+      const good = it.state === 'done';
+      return (
+        '<div class="rv-job ' + (good ? 'good' : 'bad') + '"><div class="rv-job-top"><span>' + name + '</span><span>' +
+        (good ? 'in the packs folder' : 'not saved') + '</span></div>' +
+        '<div class="rv-sub">' + esc(it.message || '') + '</div></div>'
+      );
+    })
+    .join('');
+  // Finished rows are a note to the reader, not a permanent list: one button
+  // wipes them so a long session does not pile old downloads up.
+  const finished = (list || []).some((it) => it.state !== 'downloading');
+  const foot = finished
+    ? '<div class="rv-dl-foot"><button class="btn small ghost rvClear" type="button">Clear finished</button></div>'
+    : '';
+  box.innerHTML = rows + foot;
+}
+
+async function chartDownload(hit) {
+  if (typeof goChartDownload !== 'function') return;
+  const payload = JSON.stringify(hit);
+  const problem = await goChartDownload(payload);
+  if (problem) {
+    chartMsg(problem, true);
+    return;
+  }
+  chartMsg('Fetching ' + hit.title + ' into the packs folder…');
+  refreshDownloads();
+}
+
+async function refreshDownloads() {
+  if (typeof goDownloads !== 'function') return;
+  try {
+    renderDownloads(await goDownloads());
+  } catch (err) {
+    /* progress is a nicety — never break the window over it */
+  }
+}
+
+// The program pushes progress here while a transfer runs.
+window.__dl = (list) => renderDownloads(list || []);
+
+$('rvDl').onclick = async (ev) => {
+  if (ev.target.closest('.rvStop')) {
+    goDownloadsStop();
+    return;
+  }
+  if (ev.target.closest('.rvClear')) {
+    if (typeof goDownloadsClear === 'function') await goDownloadsClear();
+    refreshDownloads();
+  }
+};
+
+$('rvForm').onsubmit = (ev) => {
+  ev.preventDefault();
+  const text = $('rvText').value.trim();
+  if (!text) {
+    $('rvText').focus();
+    return;
+  }
+  charts.hits = [];
+  charts.note = '';
+  // A new search is a new page of work: finished downloads from the last one
+  // leave the list instead of growing it.
+  if (typeof goDownloadsClear === 'function') goDownloadsClear();
+  chartSearch(text, 1);
+};
+$('rvMoreBtn').onclick = () => chartSearch(charts.text, charts.page + 1);
+
+$('rvList').onclick = (ev) => {
+  const btn = ev.target.closest('button[data-act]');
+  if (!btn) return;
+  const hit = charts.hits[Number(btn.dataset.i)];
+  if (!hit) return;
+  const act = btn.dataset.act;
+  if (act === 'hear') chartHear(hit);
+  else if (act === 'get') chartDownload(hit);
+  else if (act === 'spotify')
+    openSpotify(hit.artist + ' ' + hit.title);
+  else if (act === 'page' && hit.page) openLink(hit.page);
+  else if (act === 'video' && hit.video) openLink(hit.video);
+};
 
 /* ---------- settings ---------- */
 
@@ -811,6 +1107,7 @@ async function boot() {
   loadSettingsPanel();
   if (typeof goLibrary === 'function') loadLibrary().catch(() => {});
   await goScan();
+  refreshDownloads();
   setTimeout(() => checkUpdates(true), 2000);
 }
 
@@ -836,6 +1133,24 @@ if (typeof goState !== 'function') {
   render();
   loadSettingsPanel();
   loadLibrary();
+  charts.hits = [
+    {
+      artist: 'Avatar', title: "Don't Go In The Forest", album: 'Black Waltz', year: 2012, length: 214,
+      format: 'clone hero', size: 10451658, downloads: 412, cover: '', video: '', page: 'https://rhythmverse.co',
+      canGet: true, why: '', link: '/download_file/x/y/z',
+    },
+    {
+      artist: 'Rammstein', title: 'Deutschland', album: 'Untitled', year: 2019, length: 322,
+      format: 'clone hero', size: 0, downloads: 1980, cover: '', video: '', page: 'https://rhythmverse.co',
+      canGet: false, why: 'The file sits on a Drive folder, which this program cannot open.', link: 'https://drive.google.com/drive/folders/x',
+    },
+  ];
+  charts.total = 21;
+  charts.more = true;
+  chartRender();
+  renderDownloads([
+    { artist: 'Avatar', title: "Don't Go In The Forest", state: 'downloading', done: 4800000, total: 10451658 },
+  ]);
 } else {
   boot().catch((err) => {
     $('pageSub').textContent = 'The window could not start: ' + err;

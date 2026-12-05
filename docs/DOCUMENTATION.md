@@ -83,9 +83,34 @@ reads custom songs from, and it appears in the game. No extra settings are neede
 
 ![The Sources tab — places that share packs](img/window-sources.png)
 
-This tab is a short list of places that share custom song packs, with a one-line description
-of each. Clicking a card opens the site in your browser. It is only a signpost — the app
-never downloads anything from these sites by itself.
+This tab finds packs for you. Type a song, artist or game into **Search packs** and press
+**Search**: the app asks two libraries at once — **RhythmVerse** and **Chorus Encore** — and
+every result is shown as a card with cover art, artist, album, year, length, size and how many
+other people downloaded it. A coloured tag at the top of each card says which library that
+song comes from, so you always know where it is being fetched from. The line above the cards
+counts them; if one library stays silent, that line says so and the results from the other
+one are still shown.
+
+Every card has two buttons:
+
+- **Play a sample** — a short excerpt of the song so you can check that this is the one you
+  mean. The player also carries a link to the full song on Spotify: it opens the Spotify
+  program installed on your computer, already searching for that artist and title, and only
+  when Spotify is missing does the same search open in your browser.
+- **Download** (or **Open page** when the site only offers a page) — fetch the pack straight
+  into your packs folder, ready for the Build tab. Files kept on Google Drive (single files
+  and whole folders), MediaFire and shortened links are all pulled in for you; a result kept
+  somewhere the app cannot reach offers **Open page** instead, and a line under the title says
+  why. Packs from Chorus Encore arrive already unpacked as a `.sng` file, which the Build tab
+  reads as-is.
+
+Fetched songs are listed in **Downloads** with a progress bar; nothing in your packs folder is
+replaced, a name that already exists gets a number added. That list is a record of what is
+happening right now, not a diary: finished and failed entries disappear as soon as you start
+a new search, and **Clear finished** wipes them at any moment.
+
+The lower part of the tab remains a short list of places that share packs, with a one-line
+description of each; clicking one of those cards opens the site in your browser.
 
 ## 6. Build tab
 
@@ -179,11 +204,13 @@ Keyboard shortcuts: `Ctrl+B` starts a build, `Esc` closes the folder picker.
 | --- | --- |
 | The queue is empty | there are no packs in the chosen folder — pick another one with the **Source** card or in Settings |
 | A pack shows **Skipped** | its audio is encrypted or the pack is incomplete; you need a different, unlocked version |
+| A pack is skipped because its sound is cut short | the audio file inside lasts much less than the pack says the song runs, so the song would play too fast; download a complete copy of that pack |
 | The app does not start | the "WebView2" Windows component is missing (it is part of Windows 11 and up-to-date Windows 10). Install "Microsoft Edge WebView2 Runtime" from Microsoft's website |
 | Covers are not downloading | no internet, or **Fetch missing artwork** is off; songs are still built with a placeholder cover |
 | A build takes a long time | large packs or high audio quality; lower **Audio quality** |
 | The app cannot save a file | choose a folder your account can write to (Documents, another drive), not `C:\Program Files` |
 | The song is not in the game | the file must be in the folder the game reads custom songs from; check that copying finished |
+| The song plays too fast and the chart ends halfway | packs built before version 1.5 were taken from files whose sound is stored in several pieces per record; only the first piece was read, so the music was short and the game stretched it. Build the pack again with the current version — the notes were always right, only the sound was cut |
 | The update bar does not appear | there is no newer version, or the app could not reach GitHub (offline, firewall). **Settings → Check for Updates** says which |
 | The update fails or the version does not change | the app sits in a folder your account cannot write to, typically `C:\Program Files`; move the app to your own folder and run it from there |
 
@@ -233,19 +260,26 @@ can only run after the libraries exist — hence `-RunTests` inside the script r
 `go test` beforehand. `-LibsOnly` prepares the libraries and stops; `-LdFlags` passes extra
 build flags (the release workflow stamps the version this way).
 
-A short map of the source files:
+A short map of what sits where. The program's own code lives in `app/`, one small file per job;
+the repository root keeps the documentation (`README.md`, `CHANGELOG.md`, `LICENSE`, `docs/`)
+and the build scripts:
 
-| File | Role |
+| Where | Role |
 | --- | --- |
-| `main.go` | program start, command line handling |
-| `gui.go` | the window and the bridge between the page and the program |
-| `pack.go` | recognising and unpacking packs |
-| `convert.go` | assembling a song: audio, notes, difficulties |
-| `midi.go`, `media.go` | reading notes and mixing tracks |
-| `cover.go` | covers: from the pack, from the internet, drawn |
-| `indies.go` | writing the `.indies` file |
-| `settings.go` | settings and folders |
-| `ui/` | the window itself (HTML page, styles, scripts) |
+| `app/main.go` | program start, command line handling |
+| `app/gui_*.go` | the window and the bridge between the page and the program |
+| `app/pack_*.go` | recognising and unpacking packs |
+| `app/convert*.go`, `app/midi_*.go`, `app/media*.go` | assembling a song: audio, notes, difficulties |
+| `app/cover.go` | covers: from the pack, from the internet, drawn |
+| `app/indies_*.go` | writing the `.indies` file |
+| `app/settings.go` | settings and folders |
+| `app/encore_search.go`, `app/rhythmverse_*.go` | looking songs up in the libraries and bringing them in |
+| `app/spotify_open.go` | the Spotify button |
+| `app/ui/` | the window itself (HTML page, styles, scripts) |
+| `audio/` | decoding and re-encoding sound — a separate part with its own tests |
+
+Everything the program needs at build time sits in `app/`: the icon, the window resources and
+the test fixtures.
 
 Tests: part of the build script (`-RunTests`), or `go test ./...` once the libraries in `_libs` are built.
 

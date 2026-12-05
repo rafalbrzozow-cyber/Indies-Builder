@@ -68,9 +68,9 @@ func rbmoggSampleDecrypt(t *testing.T, path string) ([]byte, *stfsFile) {
 
 func TestRBMoggDecryptRealPacks(t *testing.T) {
 	samples := []string{
-		filepath.Join("PACKS", "RLCHZ_EAGLEHASLANDED2XBP"),
-		filepath.Join("PACKS", "SheepQueen_Deutschland_rb3con"),
-		filepath.Join("PACKS", "Soen_Monarch_v41x_rb3con"),
+		filepath.Join("..", "PACKS", "RLCHZ_EAGLEHASLANDED2XBP"),
+		filepath.Join("..", "PACKS", "SheepQueen_Deutschland_rb3con"),
+		filepath.Join("..", "PACKS", "Soen_Monarch_v41x_rb3con"),
 	}
 	for _, path := range samples {
 		path := path

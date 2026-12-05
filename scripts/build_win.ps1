@@ -97,10 +97,14 @@ if ($RunTests) {
     }
 }
 
-# Program icon: the resource file Windows needs is made from icon.ico in the
-# program folder; it is remade whenever the icon is newer than the resource.
-$ico = Join-Path $root "icon.ico"
-$syso = Join-Path $root "rsrc_windows_amd64.syso"
+# The program's own files live in app/; the repo root keeps the documentation.
+$app = Join-Path $root "app"
+
+# Program icon: the resource file Windows needs is made from app/icon.ico and
+# has to sit next to the program's files; it is remade whenever the icon is
+# newer than the resource.
+$ico = Join-Path $app "icon.ico"
+$syso = Join-Path $app "rsrc_windows_amd64.syso"
 $needIcon = (Test-Path $ico) -and (-not (Test-Path $syso) -or (Get-Item $ico).LastWriteTime -gt (Get-Item $syso).LastWriteTime)
 if ($needIcon) {
     $rsrc = Join-Path (go env GOPATH) "bin\rsrc.exe"
@@ -116,9 +120,9 @@ $env:CGO_ENABLED = "1"
 $env:CC = "gcc"
 
 # Window version: no black console window next to the program.
-go build -trimpath -ldflags "-s -w -H windowsgui $LdFlags" -o IndiesBuilder.exe .
+go build -trimpath -ldflags "-s -w -H windowsgui $LdFlags" -o IndiesBuilder.exe ./app
 # Script version: prints progress in the command window.
-go build -trimpath -ldflags "-s -w $LdFlags" -o IndiesBuilder-cli.exe .
+go build -trimpath -ldflags "-s -w $LdFlags" -o IndiesBuilder-cli.exe ./app
 
 Write-Host ""
 Write-Host "Done: IndiesBuilder.exe (window) and IndiesBuilder-cli.exe (scripts)"

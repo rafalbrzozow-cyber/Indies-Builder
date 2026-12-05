@@ -154,6 +154,8 @@ func buildSongInput(files []packFile, source string, ini0 map[string]string) (*s
 		}
 	}
 
+	s.DeclaredSeconds = declaredSeconds(ini)
+
 	// Audio: either the whole song in one file, or separate stems (guitar,
 	// bass, drums, vocals) that get mixed into one track. A file named like the
 	// whole song is tried first, but the name alone does not settle it: some

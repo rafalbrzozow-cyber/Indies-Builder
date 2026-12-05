@@ -123,6 +123,14 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	res.Seconds = float64(mixed.Frames) / float64(mixed.Rate)
 	log(fmt.Sprintf("Audio ready: %.0f s, %.0f Hz", res.Seconds, float64(mixed.Rate)))
 
+	// A source file whose sound was cut short plays fast in the game while the
+	// notes stay where they are — a broken song that looks finished. When the
+	// pack itself says how long the song is, refuse such a file outright.
+	if shortAudio(res.Seconds, src.DeclaredSeconds) {
+		return nil, fmt.Errorf("the sound in this pack lasts %.0f s, but the pack says the song runs %.0f s — the audio file inside is cut short, so the song would play too fast. Get a complete copy of the pack",
+			res.Seconds, src.DeclaredSeconds)
+	}
+
 	outOggPath := filepath.Join(tmpDir, "song.ogg")
 	if err := mixed.EncodeOgg(outOggPath, float32(opt.Quality)/100); err != nil {
 		return nil, err

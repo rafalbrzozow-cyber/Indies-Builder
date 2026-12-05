@@ -64,6 +64,24 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "Building version $version"
 
+      # The release description is the changelog entry for this version, so the
+      # notes users read on GitHub match CHANGELOG.md word for word.
+      - name: Read the changelog entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="${{ steps.ver.outputs.version }}"
+          awk -v v="$version" '
+            index($0, "## " v) == 1 { on = 1; print; next }
+            on && index($0, "## ") == 1 { exit }
+            on { print }
+          ' CHANGELOG.md > release-notes.md
+          if ! grep -q '^- ' release-notes.md; then
+            echo "CHANGELOG.md has no entry for $version — write one first." >&2
+            exit 1
+          fi
+          cat release-notes.md
+
       # Tests run inside the script: they compile the audio part too, which
       # only works once its C libraries are built.
       - name: Test and build the programs
@@ -80,7 +98,7 @@ jobs:
         with:
           tag_name: v${{ steps.ver.outputs.version }}
           name: Indies Builder ${{ steps.ver.outputs.version }}
-          generate_release_notes: true
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             IndiesBuilder.exe
