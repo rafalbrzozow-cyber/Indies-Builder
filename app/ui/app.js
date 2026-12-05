@@ -11,8 +11,9 @@ let coverByName = {};
 
 const VIEWS = {
   build: ['Build', 'Build Queue', 'Pick the folder with packs, then build.'],
-  library: ['Library', 'Built files', 'What sits in the output folder right now.'],
-  sources: ['Sources', 'Where to get packs', 'Sites with custom song packs, ready to download.'],
+  library: ['.indies Library', 'Built files', 'What sits in the output folder right now.'],
+  sources: ['Search & download', 'Songs from both libraries', 'Find a chart, hear a sample, keep the pack.'],
+  headset: ['Headset', 'Songs on the goggles', 'What is on the headset, and what is still waiting to go there.'],
   settings: ['Settings', 'Settings', 'Folders, artwork and sound.'],
 };
 
@@ -336,7 +337,7 @@ document.querySelectorAll('.nav').forEach((btn) => {
 
 function showView(name) {
   document.querySelectorAll('.nav').forEach((b) => b.classList.toggle('on', b.dataset.view === name));
-  ['build', 'library', 'sources', 'settings'].forEach((v) => {
+  ['build', 'library', 'sources', 'headset', 'settings'].forEach((v) => {
     const el = $('view' + v.charAt(0).toUpperCase() + v.slice(1));
     if (el) el.hidden = v !== name;
   });
@@ -347,6 +348,7 @@ function showView(name) {
   if (name !== 'library') closePlayer();
   if (name === 'library') loadLibrary();
   if (name === 'settings') loadSettingsPanel();
+  if (name === 'headset') loadHeadset();
 }
 
 /* ---------- actions ---------- */
@@ -542,8 +544,9 @@ function closePlayer() {
   audio.pause();
   audio.removeAttribute('src');
   audio.load();
+  $('plNote').hidden = true;
   $('player').hidden = true;
-  $('player').classList.remove('playing');
+  $('player').classList.remove('playing', 'note');
   if (playing.row) playing.row.classList.remove('playing');
   playing.row = null;
   playing.key = '';
@@ -557,9 +560,12 @@ function playSong(f, title, hue, initials, row) {
   }
   if (playing.key !== f.path) {
     audio.pause();
+    $('plNote').hidden = true;
+    $('player').classList.remove('note');
     audio.src = src;
     playing.key = f.path;
     $('plTitle').textContent = title;
+    $('plKind').hidden = true;
     $('plInitials').textContent = initials;
     $('plArt').style.setProperty('--h', hue);
     $('plNow').textContent = '0:00';
@@ -596,11 +602,23 @@ audio.onloadedmetadata = () => {
 audio.ontimeupdate = () => { if (!seekHold) paintSeek(); };
 audio.onplay = () => $('player').classList.add('playing');
 audio.onpause = () => $('player').classList.remove('playing');
-audio.onended = () => $('player').classList.remove('playing');
+audio.onended = () => {
+  $('player').classList.remove('playing');
+  // A sample that ran to its end rewinds, so pressing play hears it again
+  // instead of sitting on the last second.
+  if (String(playing.key).startsWith('sample:')) {
+    audio.currentTime = 0;
+    paintSeek();
+  }
+};
+// A sound that will not play says so in the bar itself — that is where the ears
+// are looking when they press play, not the corner where notices appear.
 audio.onerror = () => {
   if (!audio.getAttribute('src')) return;
-  toast(String(playing.key).startsWith('sample:') ? 'The sample could not be played' : 'This file has no preview inside', 'bad');
-  closePlayer();
+  const title = $('plTitle').textContent;
+  playerNote(title, String(playing.key).startsWith('sample:')
+    ? 'This sample could not be played — the link from the catalogue did not answer.'
+    : 'This file has no sound inside that the program can play.');
 };
 
 $('plToggle').onclick = () => {
@@ -675,9 +693,13 @@ function chartRowHTML(hit, i) {
   const art = hit.cover
     ? '<img src="' + esc(hit.cover) + '" alt="" loading="lazy" onerror="this.remove()">'
     : '<span>' + esc(initials) + '</span>';
-  const get = hit.canGet
-    ? '<button class="btn small" data-act="get" data-i="' + i + '">Download</button>'
-    : '<button class="btn small" data-act="page" data-i="' + i + '">Open page</button>';
+  const got = hit.fileId && doneIds.has(hit.fileId);
+  if (got) tags.push('<span class="rv-tag good" title="Already in the packs folder">downloaded</span>');
+  const get = !hit.canGet
+    ? '<button class="btn small" data-act="page" data-i="' + i + '">Open page</button>'
+    : got
+      ? '<span class="btn small ghost is-done" title="Already in the packs folder">Saved</span>'
+      : '<button class="btn small" data-act="get" data-i="' + i + '">Download</button>';
   return (
     '<div class="rv-card" style="--h:' + hue + '">' +
     '<div class="rv-art">' + art + '</div>' +
@@ -687,7 +709,7 @@ function chartRowHTML(hit, i) {
     '<div class="rv-tags">' + tags.join('') + '</div>' +
     '</div>' +
     '<div class="rv-acts">' +
-    '<button class="rv-ico" data-act="hear" data-i="' + i + '" title="Play a 30-second sample">' +
+    '<button class="rv-ico" data-act="hear" data-i="' + i + '" title="Hear a 30-second sample">' +
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M8 5.5v13l11-6.5z"/></svg></button>' +
     (hit.video
       ? '<button class="rv-ico" data-act="video" data-i="' + i + '" title="The clip the chart page carries">' +
@@ -713,6 +735,16 @@ function sourceTally(list) {
   return Object.keys(counts)
     .map((k) => k + ' ' + counts[k])
     .join(' · ');
+}
+
+// Two libraries, two orders. Sorting by title gives one list the eye can run
+// down, and the same song from both sites ends up side by side.
+const titleOrder = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+
+function sortByTitle(list) {
+  return (list || []).slice().sort((a, b) =>
+    titleOrder.compare(a.title || '', b.title || '') ||
+    titleOrder.compare(a.artist || '', b.artist || ''));
 }
 
 function chartRender() {
@@ -750,7 +782,7 @@ async function chartSearch(text, page) {
     charts.total = got.total || 0;
     charts.more = !!got.more;
     charts.note = got.note || '';
-    charts.hits = page > 1 ? charts.hits.concat(got.hits || []) : got.hits || [];
+    charts.hits = sortByTitle(page > 1 ? charts.hits.concat(got.hits || []) : got.hits || []);
     if (!charts.hits.length) {
       $('rvList').innerHTML = '';
       $('rvMoreBtn').hidden = true;
@@ -765,9 +797,33 @@ async function chartSearch(text, page) {
   }
 }
 
+// The bar is the one place songs are heard from, so it is also the place a song
+// that cannot be heard says so. Same frame, same cover, same close button —
+// only the seek bar and the play button step aside, because there is no sound
+// of this program's own to scrub or pause.
+function playerNote(title, text) {
+  quietPlayer();
+  const { hue, initials } = toneOf(title || '—');
+  $('plTitle').textContent = title || '—';
+  $('plInitials').textContent = initials;
+  $('plArt').style.setProperty('--h', hue);
+  const img = $('plArt').querySelector('img');
+  img.removeAttribute('src');
+  img.classList.add('broken');
+  $('plKind').hidden = true;
+  $('plKind').textContent = '';
+  $('plNote').textContent = text;
+  $('plNote').hidden = false;
+  $('player').classList.add('note');
+  $('player').hidden = false;
+}
+
 // A sample plays through the same bar as pack previews, so there is one place
-// to pause or scrub, whichever sound is running.
-function playSample(title, cover, src) {
+// to pause or scrub, whichever sound is running. The bar says plainly that
+// only half a minute is on offer and how long the whole song is.
+function playSample(title, cover, src, info) {
+  $('player').classList.remove('note');
+  $('plNote').hidden = true;
   if (playing.key !== 'sample:' + src) {
     audio.pause();
     audio.src = src;
@@ -792,21 +848,45 @@ function playSample(title, cover, src) {
     if (playing.row) playing.row.classList.remove('playing');
     playing.row = null;
   }
-  audio.play().catch(() => toast('The sample could not be played', 'bad'));
+  const whole = info && info.length ? ' · full song ' + fmtTime(info.length) : '';
+  $('plKind').hidden = false;
+  $('plKind').textContent = 'sample' + whole;
+  $('plKind').title = (info && info.source ? 'Sample from ' + info.source : 'Sample') + whole;
+  audio.play().catch(() => playerNote(title, 'This sample could not be played.'));
 }
 
-async function chartHear(hit) {
-  chartMsg('Looking for a sample of ' + hit.title + '…');
+// Clicking another row means "hear THIS song": the old sound stops at once and
+// the bar goes away, so a lookup that finds nothing can never leave the
+// previous song playing as if it were the one just asked for.
+function quietPlayer() {
+  audio.pause();
+  $('plNote').hidden = true;
+  $('player').classList.remove('playing', 'note');
+  $('player').hidden = true;
+  playing.key = null;
+  if (playing.row) {
+    playing.row.classList.remove('playing');
+    playing.row = null;
+  }
+}
+
+// The thirty-second sample, or a plain sentence in the bar when the song has
+// nothing to play.
+async function chartHear(hit, btn) {
+  quietPlayer();
+  const label = (hit.artist ? hit.artist + ' — ' : '') + (hit.title || '');
+  if (btn) btn.classList.add('busy');
   try {
     const got = (await goChartListen(hit.artist, hit.title)) || {};
     if (!got.ok) {
-      chartMsg(got.error || 'No sample found.', true);
+      playerNote(label, got.error || 'This song cannot be played here.');
       return;
     }
-    chartMsg('Playing a 30-second sample: ' + got.match);
-    playSample(got.match, got.art, got.url);
+    playSample(got.match || label, got.art, got.url, got);
   } catch (err) {
-    chartMsg('No sample found — try the YouTube button.', true);
+    playerNote(label, 'This song cannot be played here — the search did not answer.');
+  } finally {
+    if (btn) btn.classList.remove('busy');
   }
 }
 
@@ -815,9 +895,31 @@ function fmtBytesPair(done, total) {
   return fmtSize(done) + ' of ' + fmtSize(total);
 }
 
+const doneIds = new Set();
+const dlSeen = {};
+
 function renderDownloads(list) {
   const box = $('rvDl');
-  const items = (list || []).slice(0, 6);
+  const all = list || [];
+  let changed = false;
+  // Every finished transfer says so out loud: the list is long, and the line
+  // under the search box is far away from the row that was just clicked.
+  all.forEach((it) => {
+    const before = dlSeen[it.id];
+    if (before && before !== it.state) {
+      if (it.state === 'done') {
+        doneIds.add(it.id);
+        changed = true;
+        toast(it.artist + ' — ' + it.title + ' is in the packs folder', 'good');
+      } else if (it.state === 'error') {
+        changed = true;
+        toast('Not saved: ' + it.artist + ' — ' + it.title + (it.message ? ' — ' + it.message : ''), 'bad');
+      }
+    }
+    dlSeen[it.id] = it.state;
+  });
+  if (changed && charts.hits.length) chartRender();
+  const items = all.slice(0, 6);
   if (!items.length) {
     box.hidden = true;
     box.innerHTML = '';
@@ -848,22 +950,30 @@ function renderDownloads(list) {
     .join('');
   // Finished rows are a note to the reader, not a permanent list: one button
   // wipes them so a long session does not pile old downloads up.
-  const finished = (list || []).some((it) => it.state !== 'downloading');
+  const finished = all.some((it) => it.state !== 'downloading');
   const foot = finished
     ? '<div class="rv-dl-foot"><button class="btn small ghost rvClear" type="button">Clear finished</button></div>'
     : '';
-  box.innerHTML = rows + foot;
+  box.innerHTML = '<div class="rv-dl-head">Downloads</div>' + rows + foot;
 }
 
-async function chartDownload(hit) {
+async function chartDownload(hit, btn) {
   if (typeof goChartDownload !== 'function') return;
   const payload = JSON.stringify(hit);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Fetching…';
+  }
   const problem = await goChartDownload(payload);
   if (problem) {
-    chartMsg(problem, true);
+    toast(problem, 'bad');
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Download';
+    }
     return;
   }
-  chartMsg('Fetching ' + hit.title + ' into the packs folder…');
+  toast('Downloading ' + hit.artist + ' — ' + hit.title + '…');
   refreshDownloads();
 }
 
@@ -906,14 +1016,29 @@ $('rvForm').onsubmit = (ev) => {
 };
 $('rvMoreBtn').onclick = () => chartSearch(charts.text, charts.page + 1);
 
+/* ---------- back to the top ---------- */
+
+const mainPane = document.querySelector('.main');
+const toTopBtn = $('toTop');
+if (mainPane && toTopBtn) {
+  mainPane.addEventListener(
+    'scroll',
+    () => {
+      toTopBtn.hidden = mainPane.scrollTop < 360;
+    },
+    { passive: true }
+  );
+  toTopBtn.onclick = () => mainPane.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
 $('rvList').onclick = (ev) => {
   const btn = ev.target.closest('button[data-act]');
   if (!btn) return;
   const hit = charts.hits[Number(btn.dataset.i)];
   if (!hit) return;
   const act = btn.dataset.act;
-  if (act === 'hear') chartHear(hit);
-  else if (act === 'get') chartDownload(hit);
+  if (act === 'hear') chartHear(hit, btn);
+  else if (act === 'get') chartDownload(hit, btn);
   else if (act === 'spotify')
     openSpotify(hit.artist + ' ' + hit.title);
   else if (act === 'page' && hit.page) openLink(hit.page);
@@ -1100,7 +1225,178 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------- start ---------- */
 
+/* The headset card: asks the program every few seconds what is on the cable,
+   so the owner sees at a glance whether songs can be sent right now. */
+const gog = { timer: 0 };
+
+function gogPaint(s) {
+  const card = $('gogCard');
+  if (!card) return;
+  card.dataset.state = (s && s.state) || 'error';
+  $('gogTitle').textContent = (s && s.title) || 'Headset check failed';
+  $('gogDetail').textContent = (s && s.detail) || 'Try again in a moment.';
+  card.title = s && s.state === 'off'
+    ? 'Plug the goggles in with the USB cable, or click to check again'
+    : 'Click to check again';
+}
+
+async function gogCheck(now) {
+  const ask = now && typeof goGogglesNow === 'function' ? goGogglesNow : goGoggles;
+  if (typeof ask !== 'function') return;
+  const card = $('gogCard');
+  if (card && now) card.dataset.state = 'checking';
+  try {
+    gogPaint(await ask());
+  } catch (err) {
+    gogPaint({ state: 'error', title: 'Headset check failed', detail: String(err || 'Unknown problem') });
+  }
+}
+
+function gogWatch() {
+  const card = $('gogCard');
+  if (card && typeof goGoggles === 'function') {
+    card.addEventListener('click', () => gogCheck(true));
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) gogCheck();
+  });
+  clearInterval(gog.timer);
+  gog.timer = setInterval(() => {
+    if (!document.hidden) gogCheck();
+  }, 3000);
+}
+
+/* ---------- headset: what is on the goggles, and copying songs there ---------- */
+
+/* The headset page. It shows both lists — what is on the goggles and what is
+   still waiting in the output folder — and copies one song at a time, so the
+   line underneath says how far it has got. */
+const hs = { list: null, busy: false };
+
+function hsRow(song) {
+  const row = document.createElement('div');
+  row.className = 'hs-row';
+  const name = document.createElement('b');
+  name.textContent = song.name;
+  name.title = song.name;
+  const meta = document.createElement('span');
+  meta.textContent = [bytes(song.size), song.when].filter(Boolean).join(' · ');
+  row.append(name, meta);
+  return row;
+}
+
+function hsPaint(list) {
+  hs.list = list || {};
+  const state = (hs.list.state || {});
+  const box = $('hsState');
+  box.dataset.state = state.state || 'error';
+  $('hsTitle').textContent = state.title || 'Headset check failed';
+  $('hsDetail').textContent = state.detail || 'Try again in a moment.';
+
+  const songs = hs.list.songs || [];
+  const waiting = hs.list.missing || [];
+  $('hsSongCount').textContent = songs.length;
+  $('hsWaitCount').textContent = waiting.length;
+
+  const pill = document.querySelector('.nav[data-view="headset"] .pill');
+  if (pill) pill.textContent = waiting.length ? String(waiting.length) : '';
+
+  const onList = $('hsSongs');
+  onList.innerHTML = '';
+  if (!songs.length) onList.innerHTML = '<p class="hs-empty">Nothing on the headset yet.</p>';
+  songs.forEach((s) => onList.appendChild(hsRow(s)));
+
+  const waitList = $('hsWaiting');
+  waitList.innerHTML = '';
+  if (!waiting.length) {
+    waitList.innerHTML = '<p class="hs-empty">Everything from the output folder is already on the headset.</p>';
+  }
+  waiting.forEach((s) => waitList.appendChild(hsRow(s)));
+
+  const ready = !!state.ready;
+  const send = $('hsSend');
+  send.disabled = hs.busy || !ready || !waiting.length;
+  send.querySelector('span').textContent = !waiting.length
+    ? 'NOTHING TO COPY'
+    : `COPY ${waiting.length} ${waiting.length === 1 ? 'SONG' : 'SONGS'} TO HEADSET`;
+  $('hsCopy').disabled = !ready || hs.busy;
+  $('hsRefresh').disabled = hs.busy;
+}
+
+async function loadHeadset(now) {
+  if (typeof goHeadsetList !== 'function') return;
+  try {
+    if (now && typeof goGogglesNow === 'function') await goGogglesNow();
+    hsPaint(await goHeadsetList());
+  } catch (err) {
+    hsPaint({ state: { state: 'error', title: 'Headset check failed', detail: String(err || 'Unknown problem') } });
+  }
+}
+
+async function hsSendAll() {
+  const list = (hs.list && hs.list.missing) || [];
+  if (hs.busy || !list.length) return;
+  hs.busy = true;
+  hsPaint(hs.list);
+  const note = $('hsProgress');
+  let done = 0;
+  try {
+    for (const song of list) {
+      note.textContent = `Copying ${done + 1} of ${list.length} — ${song.name}`;
+      await goSendSong(song.name);
+      done += 1;
+    }
+    note.textContent = done === 1 ? 'One song copied to the headset.' : `${done} songs copied to the headset.`;
+    toast(done === 1 ? 'Song copied to the headset' : `${done} songs copied to the headset`);
+  } catch (err) {
+    note.textContent = `Stopped after ${done} of ${list.length}.`;
+    toast('The copy stopped — check the cable and try again', 'bad');
+  }
+  hs.busy = false;
+  await loadHeadset(true);
+}
+
+async function hsSaveCopy() {
+  if (hs.busy) return;
+  hs.busy = true;
+  hsPaint(hs.list);
+  const note = $('hsProgress');
+  note.textContent = 'Bringing the headset songs to this PC…';
+  try {
+    const dir = await goHeadsetCopy();
+    if (dir) goOpenPath(dir);
+    note.textContent = 'The copy is open in Explorer. It is a copy only — the songs stay on the headset. ' + dir;
+    toast('The copy is open in Explorer');
+  } catch (err) {
+    note.textContent = String(err);
+    toast('The songs could not be copied from the headset', 'bad');
+  }
+  hs.busy = false;
+  await loadHeadset(true);
+}
+
+$('hsRefresh').onclick = () => loadHeadset(true);
+$('hsCopy').onclick = () => hsSaveCopy();
+$('hsSend').onclick = () => hsSendAll();
+$('hsState').onclick = () => loadHeadset(true);
+$('btnSendHeadset').onclick = async () => {
+  showView('headset');
+  await loadHeadset(true);
+  const state = (hs.list && hs.list.state) || {};
+  if (!state.ready) {
+    toast(state.title || 'The headset is not connected', 'bad');
+    return;
+  }
+  if (!((hs.list && hs.list.missing) || []).length) {
+    toast('Every built song is already on the headset');
+    return;
+  }
+  hsSendAll();
+};
+
 async function boot() {
+  gogCheck();
+  gogWatch();
   state = (await goState()) || state;
   showView('build');
   render();
@@ -1133,6 +1429,7 @@ if (typeof goState !== 'function') {
   render();
   loadSettingsPanel();
   loadLibrary();
+  gogPaint({ state: 'ready', title: 'Quest 3 ready', detail: '2 songs are already on it.' });
   charts.hits = [
     {
       artist: 'Avatar', title: "Don't Go In The Forest", album: 'Black Waltz', year: 2012, length: 214,

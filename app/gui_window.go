@@ -45,6 +45,17 @@ func runWindow(startPacks []string) {
 	must("goLibrary", a.library)
 	must("goCheckUpdates", a.checkUpdates)
 	must("goApplyUpdate", a.applyUpdate)
+	// The sidebar card: is the headset plugged in, and is the game on it ready.
+	must("goGoggles", a.goggles)
+	must("goGogglesNow", func() GogglesState {
+		forgetGoggles()
+		return a.goggles()
+	})
+	// The headset view: what is on the goggles, copying songs across, and
+	// bringing a copy back to a folder on this PC.
+	must("goHeadsetList", a.headsetList)
+	must("goSendSong", a.sendSong)
+	must("goHeadsetCopy", a.saveHeadsetCopy)
 	// The Sources view: search RhythmVerse and Chorus Encore, hear a sample,
 	// pull the pack in.
 	must("goChartSearch", searchAllCharts)

@@ -38,15 +38,23 @@
       </button>
       <button class="nav" data-view="sources">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.7 2.7 2.7 14.3 0 17M12 3.5c-2.7 2.7-2.7 14.3 0 17"/></svg>
-        <span class="n">03</span><span class="t">Sources</span><span class="pill"></span>
+        <span class="n">03</span><span class="t">Search &amp; download</span><span class="pill"></span>
+      </button>
+      <button class="nav" data-view="headset">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="2.6" y="7.4" width="18.8" height="9.2" rx="4.6"/><circle cx="8.4" cy="12" r="1.7"/><circle cx="15.6" cy="12" r="1.7"/></svg>
+        <span class="n">04</span><span class="t">Headset</span><span class="pill"></span>
       </button>
       <button class="nav" data-view="settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3.2"/><path d="M12 3.4v2.1M12 18.5v2.1M3.4 12h2.1M18.5 12h2.1M6 6l1.5 1.5M16.5 16.5 18 18M18 6l-1.5 1.5M7.5 16.5 6 18"/></svg>
-        <span class="n">04</span><span class="t">Settings</span><span class="pill"></span>
+        <span class="n">05</span><span class="t">Settings</span><span class="pill"></span>
       </button>
     </nav>
 
     <div class="rail-foot">
+      <button class="gog" id="gogCard" data-state="checking" type="button" title="Open the headset songs">
+        <span class="gog-dot" aria-hidden="true"></span>
+        <span class="gog-copy"><b id="gogTitle">Looking for the headset</b><i id="gogDetail">Checking the USB cable…</i></span>
+      </button>
       <div class="rail-art"><img src="__HERO__" alt=""></div>
 
       <div class="credit">
@@ -77,7 +85,7 @@
           <h1 id="pageTitle">Build Queue</h1>
           <span class="stats-pill" id="statsPill"><span class="halo"></span><em id="statsText">0 Tracks</em></span>
         </div>
-        <p id="pageSub">Pick the folder with packs, then build.</p>
+        <p id="pageSub">Find a chart, hear a sample, keep the pack.</p>
       </div>
       <div class="targets">
         <div class="place unset" id="placeIn" title="Change the folder with packs">
@@ -126,6 +134,10 @@
             <button class="btn ghost danger" id="btnStop" disabled>
               <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="1.6"/></svg>
               Stop
+            </button>
+            <button class="btn ghost" id="btnSendHeadset" title="Copy the built songs to the goggles">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2.6" y="7.4" width="18.8" height="9.2" rx="4.6"/><circle cx="8.4" cy="12" r="1.7"/><circle cx="15.6" cy="12" r="1.7"/></svg>
+              Send to headset
             </button>
           </div>
           <div class="prog">
@@ -188,11 +200,48 @@
       <div class="lib-grid" id="libGrid"></div>
     </section>
 
+    <!-- HEADSET -->
+    <section class="view" id="viewHeadset" hidden>
+      <div class="panel hs-card">
+        <div class="panel-head">
+          <span class="eyebrow">04 / Headset</span>
+          <div class="run-row">
+            <button class="btn small ghost" id="hsRefresh">Refresh</button>
+            <button class="btn small ghost" id="hsCopy" title="Bring the headset songs into a folder on this PC and open it in Explorer">Show a copy in Explorer</button>
+          </div>
+        </div>
+        <button class="gog hs-state" id="hsState" data-state="checking" type="button" title="Check the headset again">
+          <span class="gog-dot" aria-hidden="true"></span>
+          <span class="gog-copy"><b id="hsTitle">Looking for the headset</b><i id="hsDetail">Checking the USB cable…</i></span>
+        </button>
+        <p class="hs-note">Windows does not show this folder over the cable, so the way to see it in Explorer is the button above — it brings the songs to a normal folder on this PC. The copy is read only: deleting a song there leaves it on the goggles.</p>
+        <p class="hs-progress" id="hsProgress"></p>
+      </div>
+
+      <div class="hs-two">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="eyebrow">On the headset <em class="hs-count" id="hsSongCount">0</em></span>
+          </div>
+          <div class="hs-list" id="hsSongs"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="eyebrow">Waiting in the output folder <em class="hs-count" id="hsWaitCount">0</em></span>
+          </div>
+          <div class="hs-list" id="hsWaiting"></div>
+          <div class="hs-send">
+            <button class="cta small" id="hsSend"><span>COPY TO HEADSET</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- SOURCES -->
     <section class="view" id="viewSources" hidden>
       <div class="panel">
         <div class="panel-head">
-          <span class="eyebrow">03 / Sources</span>
+          <span class="eyebrow">03 / Search &amp; download</span>
           <h2>Where to get packs</h2>
           <p class="note">Sites that hand out custom song packs for Rock Band, Clone Hero and Smash Drums. Clicking one opens it in your browser.</p>
         </div>
@@ -222,7 +271,7 @@
         <div class="panel-head">
           <span class="eyebrow">Song search</span>
           <h2>Search RhythmVerse and Chorus Encore, hear it, keep it</h2>
-          <p class="note">Both sites are asked at once, and every result shows which one it came from. Drum charts only. Listen to a 30-second sample here, then fetch the pack straight into your packs folder — or open the page when the file lives somewhere this program cannot reach.</p>
+          <p class="note">Both sites are asked at once, and every result shows which one it came from. Drum charts only, listed from A to Z by song title. A row plays a 30-second sample here, then the pack comes straight into your packs folder, or the page opens when the file lives somewhere this program cannot reach.</p>
         </div>
         <form class="rv-find" id="rvForm">
           <input id="rvText" type="search" placeholder="Artist or song — try Avatar" autocomplete="off" spellcheck="false">
@@ -363,9 +412,11 @@
       <div class="pl-body">
         <div class="pl-line">
           <b id="plTitle">&mdash;</b>
+          <span class="pl-kind" id="plKind" hidden></span>
           <span class="pl-clock"><i id="plNow">0:00</i>/<span id="plLen">0:00</span></span>
         </div>
         <input type="range" id="plSeek" min="0" max="1000" value="0">
+        <span class="pl-note" id="plNote" hidden></span>
       </div>
       <button class="pl-toggle" id="plToggle" title="Play / pause">
         <svg class="ic-play" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5 19 12 7 19.5z"/></svg>
@@ -400,6 +451,9 @@
   </div>
 </div>
 
+<button class="to-top" id="toTop" type="button" title="Back to the top" aria-label="Back to the top" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+</button>
 <div class="toasts" id="toasts"></div>
 
 <script>//__JS__</script>

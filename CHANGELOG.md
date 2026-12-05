@@ -2,6 +2,25 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.1 — December 2026
+
+- **A Headset tab, with the songs on the goggles in it.** The right-hand side of the window
+  shows what the headset already holds and what is still waiting in the output folder, and a
+  single button copies the waiting songs across — one row per song, with the count going up as
+  it goes. The sidebar card opens the tab, and the Build tab has a **Send to headset** button.
+- **A way to see the headset folder in Explorer.** Windows does not show the game's folder over
+  the USB cable, so **Show a copy in Explorer** brings the songs to a normal folder on this PC
+  and opens it. The copy is read only — deleting from it leaves the songs on the goggles.
+- **A song that cannot be heard says so in the player.** The answer appears where the music
+  would have been — same bar, same cover, same close button — instead of a notice in the far
+  corner, and it stays until another song is asked for. Starting another song clears it at once.
+- **The sample says what it is.** The bar marks the thirty seconds as a sample and shows how
+  long the whole song is, so nobody is left wondering why the music stops.
+- **Results come back sorted by song title**, A to Z, so the same song from both libraries
+  sits side by side and the list can be read straight down.
+- **The tab is now called Search & download**, with the search at the top — it is the part of
+  the program that earns its keep. The built-file list is called **.indies Library**.
+
 ## 1.5.0 — December 2026
 
 - **Two libraries in one search.** The Sources tab now asks RhythmVerse and Chorus Encore at
