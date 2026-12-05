@@ -1,7 +1,7 @@
 package main
 
-// Klucze deszyfrowania .mogg przeniesione z them3 (themethod3)
-// autora DarkRTA (licencja MIT). Nie skracac tabel.
+// .mogg decryption keys carried over from them3 (themethod3) by DarkRTA
+// (MIT licence). Do not shorten the tables.
 
 var moggCTRKey0B = [16]byte{
 	0x37, 0xb2, 0xe2, 0xb9, 0x1c, 0x74, 0xfa, 0x9e, 0x38, 0x81, 0x08, 0xea,
