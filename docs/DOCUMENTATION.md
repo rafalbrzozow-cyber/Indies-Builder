@@ -171,7 +171,7 @@ only restores the defaults and forgets which songs were already built.
 You never have to look for a new version yourself. Shortly after the window opens, the app asks
 GitHub (the site the program is published on) whether something newer exists.
 
-- **A bar appears at the top of the window** — "Version 1.4.3 is ready". One click on
+- **A bar appears at the top of the window** — "Version 1.5.0 is ready". One click on
   **UPDATE & RESTART** downloads the new program, swaps it in and reopens the app. Folders,
   settings and finished songs stay exactly where they are.
 - **Nothing happens** when there is no newer version or no internet — the app just works as

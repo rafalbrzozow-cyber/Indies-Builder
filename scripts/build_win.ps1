@@ -31,7 +31,17 @@ function Unpack($tar, $name) {
     $dir = Join-Path $libs $name
     if (Test-Path $dir) { return $dir }
     Write-Host "Unpacking $name"
-    tar -xzf $tar -C $libs
+    # tar and its gzip helper read "C:\..." (or "C:/...") as a host name, so
+    # run from the folder and pass bare file names.
+    Push-Location $libs
+    try {
+        tar -xzf (Split-Path -Leaf $tar) -C .
+    } finally {
+        Pop-Location
+    }
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $dir)) {
+        throw "Could not unpack $name."
+    }
     return $dir
 }
 
@@ -80,6 +90,18 @@ if (-not (Test-Path (Join-Path $vorBuild "lib\libvorbis.a"))) {
     $vorArgs = @("-S", $vorSrc, "-B", $vorBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOGG_ROOT=$oggBuild", $policy) + $pickCC
     Invoke-CMake $vorArgs
     Invoke-CMake @("--build", $vorBuild)
+}
+
+$opusTar = Join-Path $libs "opus.tar.gz"
+Get-File "https://downloads.xiph.org/releases/opus/opus-1.4.tar.gz" $opusTar
+$opusSrc = Unpack $opusTar "opus-1.4"
+
+$opusBuild = Join-Path $libs "build-opus"
+if (-not (Test-Path (Join-Path $opusBuild "libopus.a"))) {
+    Write-Host "Building libopus..."
+    $opusArgs = @("-S", $opusSrc, "-B", $opusBuild, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release", "-DOPUS_BUILD_PROGRAMS=OFF", "-DOPUS_BUILD_TESTING=OFF", "-DBUILD_SHARED_LIBS=OFF", $policy) + $pickCC
+    Invoke-CMake $opusArgs
+    Invoke-CMake @("--build", $opusBuild)
 }
 
 if ($LibsOnly) {
