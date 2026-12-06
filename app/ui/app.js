@@ -639,6 +639,7 @@ function closePlayer() {
   audio.load();
   $('plNote').hidden = true;
   $('player').hidden = true;
+  $('hearNote').hidden = true;
   $('player').classList.remove('playing', 'note');
   if (playing.row) playing.row.classList.remove('playing');
   playing.row = null;
@@ -674,6 +675,7 @@ function playSong(f, title, hue, initials, row) {
       img.classList.add('broken');
     }
     $('player').hidden = false;
+    $('hearNote').hidden = true;
     if (playing.row) playing.row.classList.remove('playing');
     playing.row = row;
     row.classList.add('playing');
@@ -720,6 +722,7 @@ $('plToggle').onclick = () => {
   else audio.pause();
 };
 $('plClose').onclick = closePlayer;
+$('hearNoteClose').onclick = closePlayer;
 
 $('plSeek').addEventListener('pointerdown', () => { seekHold = true; });
 $('plSeek').addEventListener('input', () => {
@@ -890,25 +893,14 @@ async function chartSearch(text, page) {
   }
 }
 
-// The bar is the one place songs are heard from, so it is also the place a song
-// that cannot be heard says so. Same frame, same cover, same close button —
-// only the seek bar and the play button step aside, because there is no sound
-// of this program's own to scrub or pause.
+// A quick sample that cannot be found says so in a plain line where the bar
+// would have been — no cover, no clock, no play button, nothing to press that
+// could not work. The line names the song, then the sentence.
 function playerNote(title, text) {
   quietPlayer();
-  const { hue, initials } = toneOf(title || '—');
-  $('plTitle').textContent = title || '—';
-  $('plInitials').textContent = initials;
-  $('plArt').style.setProperty('--h', hue);
-  const img = $('plArt').querySelector('img');
-  img.removeAttribute('src');
-  img.classList.add('broken');
-  $('plKind').hidden = true;
-  $('plKind').textContent = '';
-  $('plNote').textContent = text;
-  $('plNote').hidden = false;
-  $('player').classList.add('note');
-  $('player').hidden = false;
+  $('hearNoteTitle').textContent = title || '—';
+  $('hearNoteText').textContent = text;
+  $('hearNote').hidden = false;
 }
 
 // A sample plays through the same bar as pack previews, so there is one place
@@ -938,6 +930,7 @@ function playSample(title, cover, src, info) {
       img.classList.add('broken');
     }
     $('player').hidden = false;
+    $('hearNote').hidden = true;
     if (playing.row) playing.row.classList.remove('playing');
     playing.row = null;
   }
@@ -956,6 +949,7 @@ function quietPlayer() {
   $('plNote').hidden = true;
   $('player').classList.remove('playing', 'note');
   $('player').hidden = true;
+  $('hearNote').hidden = true;
   playing.key = null;
   if (playing.row) {
     playing.row.classList.remove('playing');
@@ -1501,7 +1495,15 @@ function hsCrumbPaint(folder) {
   const box = $('hsCrumbs');
   if (!box) return;
   box.innerHTML = '';
-  const parts = String((folder && folder.path) || '/').split('/').filter(Boolean);
+  const full = String((folder && folder.path) || '/');
+  // The headset calls the memory card "/storage/emulated/0"; people call it
+  // "Memory card". The trail starts there, so the system's own corners
+  // (acct, apex, config…) do not stand in the way.
+  const shared = '/storage/emulated/0';
+  const inShared = full === shared || full.startsWith(shared + '/');
+  const rootAt = inShared ? shared : '/';
+  const rest = inShared ? full.slice(shared.length) : full;
+  const parts = rest.split('/').filter(Boolean);
   const addCrumb = (label, target, last) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -1517,8 +1519,8 @@ function hsCrumbPaint(folder) {
       box.appendChild(sep);
     }
   };
-  addCrumb('Headset', '/', parts.length === 0);
-  parts.forEach((part, i) => addCrumb(part, '/' + parts.slice(0, i + 1).join('/'), i === parts.length - 1));
+  addCrumb(inShared ? 'Memory card' : 'Headset', rootAt, parts.length === 0);
+  parts.forEach((part, i) => addCrumb(part, rootAt + '/' + parts.slice(0, i + 1).join('/'), i === parts.length - 1));
 }
 
 function hsFileRow(entry, folder) {
@@ -1620,7 +1622,9 @@ async function hsFilesLoad(where) {
 }
 
 $('hsGoSongs').onclick = () => hsFilesLoad('');
-$('hsGoSd').onclick = () => hsFilesLoad('/sdcard');
+// "/sdcard" is only a shortcut to the memory card; asking for it by that name
+// gives a single line about the shortcut instead of the folders on the card.
+$('hsGoSd').onclick = () => hsFilesLoad('/storage/emulated/0');
 $('hsGoRoot').onclick = () => hsFilesLoad('/');
 
 $('hsRefresh').onclick = () => { loadHeadset(true); hsFilesLoad(hsFiles.at); };

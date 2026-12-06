@@ -88,7 +88,10 @@ func (a *App) headsetDelete(where string) error {
 func cleanHeadsetPath(where string) (string, error) {
 	where = strings.TrimSpace(where)
 	if where == "" {
-		return "/sdcard", nil
+		// "Songs" means the folder the game itself reads: that is the one place
+		// people actually want, and asking the headset for "/sdcard" instead
+		// only ever shows a shortcut, not a folder with anything in it.
+		return smashFolder, nil
 	}
 	if !strings.HasPrefix(where, "/") || strings.ContainsAny(where, "\x00\r\n") {
 		return "", fmt.Errorf("That place cannot be opened.")
@@ -209,7 +212,14 @@ func parseByteCount(word string) int64 {
 // headsetFreeSpace asks how much room is left where the songs go. A failure
 // only means the line is left out of the window.
 func headsetFreeSpace(adb, serial, where string) string {
-	out, err := runAdb(adb, "-s", serial, "shell", "df -h "+shellQuote(where))
+	ask := where
+	if !strings.HasPrefix(ask, "/sdcard") && !strings.HasPrefix(ask, "/storage/") {
+		// The very top of the headset is a small system area that reports
+		// "0 free" even on a healthy device. The room that matters for songs is
+		// the shared storage, so that is the number to show.
+		ask = "/storage/emulated/0"
+	}
+	out, err := runAdb(adb, "-s", serial, "shell", "df -h "+shellQuote(ask))
 	if err != nil {
 		return ""
 	}

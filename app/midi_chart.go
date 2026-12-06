@@ -76,6 +76,13 @@ func midiToChart(data []byte, res int) (string, map[string]int, error) {
 	if err != nil {
 		return "", nil, err
 	}
+	// The ticks we copy out are counted in the MIDI file's own clock. If the
+	// file uses a finer clock than ours (192 steps per beat instead of 480),
+	// writing our number next to its ticks squeezes the whole song into 40% of
+	// its real length. So we keep the file's own clock.
+	if mf.PerBeat > 0 {
+		res = mf.PerBeat
+	}
 
 	syncLines := []string{}
 	sectionLines := []string{}

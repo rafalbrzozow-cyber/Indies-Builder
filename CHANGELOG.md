@@ -2,6 +2,31 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.2 — December 2026
+
+- **Songs no longer stop after the first minute or so.** Some packs hide a marker at the very
+  start of their notes file; the program skipped the line that says how finely the file counts
+  time, fell back to its own count, and squeezed every note into 40% of the song. Those packs
+  now keep their full length — the last note of *Architects — A Match Made in Heaven* lands at
+  3:47 of a 3:50 track instead of 1:28.
+- **Notes rebuilt from a MIDI file keep the file's own clock**, so packs that count 192 steps
+  per beat (instead of 480) are no longer compressed either.
+- **A song without a sample says so in a plain line where the player would have been.** No cover,
+  no pause button and no scrubber to press in vain — just the song's name, the sentence and a way
+  to close it.
+- **Songs and Memory card open real folders.** Both buttons used to open the shortcut the
+  headset keeps for its own storage, which lists as one line and reads as an empty folder; they
+  now open the songs folder and the memory card itself, and the trail starts at **Memory card**
+  rather than at the system's own corners.
+- **The room-left line tells the truth.** It read the top of the headset, a small system area
+  that says "0 free" even on a healthy device, and now reads the memory card — 277G free of
+  449G on a Quest 3.
+- **The folder list is three times taller**, so a folder with a few dozen songs is readable
+  without scrolling in a slot.
+- **No sample means a sentence, not a player.** When the thirty-second sample cannot be found,
+  the message stands in place of the player — no cover, no clock, no scrubber, no play button —
+  so there is nothing to click that cannot work.
+
 ## 1.5.1 — December 2026
 
 - **A Headset tab, with the songs on the goggles in it.** Plug the goggles in and the tab shows

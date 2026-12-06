@@ -58,7 +58,14 @@ var diffToField = map[string]*[]chartNote{}
 func chartSections(text string) map[string][]string {
 	out := map[string][]string{}
 	cur := ""
-	for _, raw := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+	// Some chart files open with a byte-order mark and use Windows line ends;
+	// without cleaning both, the very first "[" of the file is hidden and the
+	// whole first section (the one that says how fine the file's clock is) is
+	// never read.
+	text = strings.TrimPrefix(text, "\ufeff")
+	text = strings.ReplaceAll(text, "\r\n", "\n")
+	text = strings.ReplaceAll(text, "\r", "\n")
+	for _, raw := range strings.Split(text, "\n") {
 		line := strings.TrimSpace(raw)
 		if line == "" {
 			continue
