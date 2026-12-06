@@ -640,7 +640,7 @@ function closePlayer() {
   $('plNote').hidden = true;
   $('player').hidden = true;
   $('hearNote').hidden = true;
-  $('player').classList.remove('playing', 'note');
+  $('player').classList.remove('playing');
   if (playing.row) playing.row.classList.remove('playing');
   playing.row = null;
   playing.key = '';
@@ -655,7 +655,6 @@ function playSong(f, title, hue, initials, row) {
   if (playing.key !== f.path) {
     audio.pause();
     $('plNote').hidden = true;
-    $('player').classList.remove('note');
     audio.src = src;
     playing.key = f.path;
     $('plTitle').textContent = title;
@@ -907,7 +906,6 @@ function playerNote(title, text) {
 // to pause or scrub, whichever sound is running. The bar says plainly that
 // only half a minute is on offer and how long the whole song is.
 function playSample(title, cover, src, info) {
-  $('player').classList.remove('note');
   $('plNote').hidden = true;
   if (playing.key !== 'sample:' + src) {
     audio.pause();
@@ -947,7 +945,7 @@ function playSample(title, cover, src, info) {
 function quietPlayer() {
   audio.pause();
   $('plNote').hidden = true;
-  $('player').classList.remove('playing', 'note');
+  $('player').classList.remove('playing');
   $('player').hidden = true;
   $('hearNote').hidden = true;
   playing.key = null;
