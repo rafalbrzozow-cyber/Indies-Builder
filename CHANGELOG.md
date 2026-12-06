@@ -2,6 +2,15 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.3 — December 2026
+
+- **Song titles lose their colour codes.** A pack can colour its title the way the old console
+  did, and the code used to ride into the file name and into the game — a song showed up as
+  "Aespa — color=#FF00A2Dramacolor". Titles now read as plain words ("Aespa — Drama") in the
+  output folder and on the goggles.
+- **Everything from 1.5.2 is inside**, so a program updating straight from 1.5.1 gets the
+  full-length notes and the one-click download and install in the same download.
+
 ## 1.5.2 — December 2026
 
 - **Download and install, in one click.** A second button next to **Download** fetches the pack,

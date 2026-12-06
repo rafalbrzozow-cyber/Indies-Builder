@@ -46,6 +46,8 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	if err != nil {
 		return nil, err
 	}
+	src.Name = plainTitle(src.Name)
+	src.Artist = plainTitle(src.Artist)
 	res := &ConvertResult{Path: path, Title: src.Name, Artist: src.Artist}
 	log(fmt.Sprintf("Song: %s - %s", src.Artist, src.Name))
 
