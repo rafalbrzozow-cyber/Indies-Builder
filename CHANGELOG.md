@@ -2,6 +2,14 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.4 — December 2026
+
+- **The headset counter is readable now.** The menu row "Headset" showed how many songs still wait
+  for the goggles, but the number was squeezed into the thin orange bar and came out cut in half.
+  It now sits in its own small rounded chip, clearly apart from the row's edge and the orange bar,
+  and it disappears when nothing is waiting.
+- **Everything from 1.5.3 is inside** (song titles lose their colour codes).
+
 ## 1.5.3 — December 2026
 
 - **Song titles lose their colour codes.** A pack can colour its title the way the old console
