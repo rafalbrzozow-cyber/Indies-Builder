@@ -80,7 +80,12 @@ func (a *App) stop() {
 	a.addLog("Stopping after the current song…")
 }
 
+// run converts a queue of packs, one after another, and says how it went.
+// It waits for any other conversion to finish first: "Download and install"
+// converts in the background and the output folder must not be hit twice.
 func (a *App) run(queue []string) {
+	a.convMu.Lock()
+	defer a.convMu.Unlock()
 	opt := ConvertOptions{FetchCovers: a.settings.FetchCovers, KeepPreview: a.settings.KeepPreview, Quality: a.settings.Quality}
 	if err := os.MkdirAll(a.settings.OutputDir, 0o755); err != nil {
 		a.addLog(fmt.Sprintf("Cannot create the output folder: %v", err))
@@ -103,43 +108,11 @@ func (a *App) run(queue []string) {
 		})
 		if err != nil {
 			skipped++
-			msg := err.Error()
-			a.setPack(path, "skipped", msg)
-			a.addLog(name + ": skipped — " + msg)
-			a.setSkip(path, msg)
+			a.notePackFailed(path, err)
 			continue
 		}
 		done += len(results)
-		res := results[0]
-		var size int64
-		var notes []string
-		for _, r := range results {
-			size += r.Size
-			notes = append(notes, fmt.Sprintf("%s: %s", filepath.Base(r.OutPath), countsText(r.Notes)))
-		}
-		message := filepath.Base(res.OutPath)
-		if len(results) > 1 {
-			message = fmt.Sprintf("%d songs from one pack", len(results))
-		}
-		a.mu.Lock()
-		for i := range a.packs {
-			if a.packs[i].Path == path {
-				a.packs[i].State = "done"
-				a.packs[i].Message = message
-				a.packs[i].Out = res.OutPath
-				a.packs[i].Size = size
-				a.packs[i].Notes = strings.Join(notes, " | ")
-				a.packs[i].Seconds = fmt.Sprintf("%.0f s", res.Seconds)
-			}
-		}
-		a.mu.Unlock()
-		if a.memory != nil {
-			for _, r := range results {
-				a.memory.remember(path, filepath.Base(r.OutPath))
-			}
-		}
-		a.clearSkip(path)
-		a.push()
+		a.notePackDone(path, results)
 	}
 	if a.skips != nil {
 		saveSkipStore(a.skips)

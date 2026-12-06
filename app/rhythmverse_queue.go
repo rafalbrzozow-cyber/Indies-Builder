@@ -16,10 +16,14 @@ type DownloadItem struct {
 	Artist  string `json:"artist"`
 	Title   string `json:"title"`
 	Name    string `json:"name"`
-	State   string `json:"state"` // downloading, done, error
+	State   string `json:"state"` // downloading, converting, done, error
 	Message string `json:"message"`
 	Done    int64  `json:"done"`
 	Total   int64  `json:"total"`
+	// Set by "Download and install": the row went on to convert the pack and
+	// Sent tells whether the songs actually reached the goggles.
+	Install bool `json:"install"`
+	Sent    bool `json:"sent"`
 }
 
 /* ---------- searching ---------- */
@@ -40,8 +44,18 @@ func (d *downloadSlot) init() {
 
 // startChartDownload saves one chart into the packs folder and reports
 // progress while it runs. An empty answer means the transfer started.
-
 func (a *App) startChartDownload(payload string) string {
+	return a.startDownload(payload, false)
+}
+
+// startChartDownloadAndInstall is the one-click path from the search list: the
+// same download, and once the pack is saved it is converted and every song in
+// it is copied onto the goggles.
+func (a *App) startChartDownloadAndInstall(payload string) string {
+	return a.startDownload(payload, true)
+}
+
+func (a *App) startDownload(payload string, install bool) string {
 	var hit ChartHit
 	if err := json.Unmarshal([]byte(payload), &hit); err != nil || hit.FileID == "" {
 		return "This row carries no file to fetch."
@@ -61,12 +75,12 @@ func (a *App) startChartDownload(payload string) string {
 	down.init()
 	down.mu.Lock()
 	for _, it := range down.items {
-		if it.ID == hit.FileID && it.State == "downloading" {
+		if it.ID == hit.FileID && (it.State == "downloading" || it.State == "converting") {
 			down.mu.Unlock()
 			return ""
 		}
 	}
-	item := DownloadItem{ID: hit.FileID, Artist: hit.Artist, Title: hit.Title, Name: chartFileName(hit), State: "downloading"}
+	item := DownloadItem{ID: hit.FileID, Artist: hit.Artist, Title: hit.Title, Name: chartFileName(hit), State: "downloading", Install: install}
 	down.items = append([]DownloadItem{item}, down.items...)
 	if len(down.items) > 40 {
 		down.items = down.items[:40]
@@ -79,9 +93,9 @@ func (a *App) startChartDownload(payload string) string {
 	go func() {
 		defer cancel()
 		// At most two transfers at a time, so a click-happy hand cannot flood
-		// the network or the disk.
+		// the network or the disk. The slot is handed back the moment the file
+		// is on disk: converting is work for the disk, not for the network.
 		down.slots <- struct{}{}
-		defer func() { <-down.slots }()
 		report := func(done, total int64) {
 			down.mu.Lock()
 			for i := range down.items {
@@ -99,15 +113,24 @@ func (a *App) startChartDownload(payload string) string {
 		} else {
 			msg, err = fetchChart(ctx, dir, hit, kind, target, report)
 		}
+		<-down.slots
+
 		down.mu.Lock()
 		for i := range down.items {
 			if down.items[i].ID != hit.FileID {
 				continue
 			}
-			if err != nil {
+			switch {
+			case err != nil:
 				down.items[i].State = "error"
 				down.items[i].Message = msg
-			} else {
+			case install:
+				// The row is not finished: converting and copying to the
+				// goggles come next and write their own ending here.
+				down.items[i].Name = filepath.Base(msg)
+				down.items[i].State = "converting"
+				down.items[i].Message = "Converting for the goggles…"
+			default:
 				down.items[i].State = "done"
 				down.items[i].Name = filepath.Base(msg)
 				down.items[i].Message = "Saved into the packs folder — ready to convert."
@@ -118,17 +141,37 @@ func (a *App) startChartDownload(payload string) string {
 		}
 		delete(down.stop, hit.FileID)
 		down.mu.Unlock()
-		if err == nil {
-			a.addLog("Downloaded " + hit.Artist + " — " + hit.Title)
-			// scanPacks takes the app lock itself and refreshes the list, so
-			// the new pack shows up without the lock being held here.
-			a.scanPacks()
-		} else {
+		if err != nil {
 			a.addLog("Download failed for " + hit.Artist + " — " + hit.Title + ": " + msg)
+			a.pushDownloads()
+			return
 		}
+		a.addLog("Downloaded " + hit.Artist + " — " + hit.Title)
+		// scanPacks takes the app lock itself and refreshes the list, so
+		// the new pack shows up without the lock being held here.
+		a.scanPacks()
 		a.pushDownloads()
+		if install {
+			a.installDownloaded(hit, msg)
+		}
 	}()
 	return ""
+}
+
+// setDownload writes the state and the sentence the Downloads row shows. Sent
+// marks a run that ended with the songs on the goggles, so the row can say
+// "on the goggles" instead of "converted".
+func (a *App) setDownload(id, state, msg string, sent bool) {
+	down.mu.Lock()
+	for i := range down.items {
+		if down.items[i].ID == id {
+			down.items[i].State = state
+			down.items[i].Message = msg
+			down.items[i].Sent = sent
+		}
+	}
+	down.mu.Unlock()
+	a.pushDownloads()
 }
 
 func (a *App) pushDownloads() {
@@ -170,13 +213,14 @@ func (a *App) stopDownloads() bool {
 }
 
 // clearDownloads wipes the finished rows out of the Downloads list. A transfer
-// that is still running stays, because it is still doing something.
+// that is still running stays, because it is still doing something — and so
+// does a row that is converting for the goggles, which has not said its ending yet.
 func (a *App) clearDownloads() bool {
 	down.mu.Lock()
 	kept := make([]DownloadItem, 0, len(down.items))
 	removed := 0
 	for _, it := range down.items {
-		if it.State == "downloading" {
+		if it.State == "downloading" || it.State == "converting" {
 			kept = append(kept, it)
 			continue
 		}

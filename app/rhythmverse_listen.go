@@ -9,7 +9,7 @@ import (
 
 type ListenInfo struct {
 	OK     bool   `json:"ok"`
-	URL    string `json:"url"`    // the thirty seconds to play
+	URL    string `json:"url"` // the thirty seconds to play
 	Art    string `json:"art"`
 	Store  string `json:"store"`
 	Match  string `json:"match"`

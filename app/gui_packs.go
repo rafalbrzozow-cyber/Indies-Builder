@@ -277,3 +277,47 @@ func packKind(path string) string {
 	}
 	return "package"
 }
+
+// notePackDone writes a finished conversion into the list and remembers it for
+// next time, so the row, the disk and the next run all agree.
+func (a *App) notePackDone(path string, results []*ConvertResult) {
+	res := results[0]
+	var size int64
+	notes := make([]string, 0, len(results))
+	for _, r := range results {
+		size += r.Size
+		notes = append(notes, fmt.Sprintf("%s: %s", filepath.Base(r.OutPath), countsText(r.Notes)))
+	}
+	message := filepath.Base(res.OutPath)
+	if len(results) > 1 {
+		message = fmt.Sprintf("%d songs from one pack", len(results))
+	}
+	a.mu.Lock()
+	for i := range a.packs {
+		if a.packs[i].Path == path {
+			a.packs[i].State = "done"
+			a.packs[i].Message = message
+			a.packs[i].Out = res.OutPath
+			a.packs[i].Size = size
+			a.packs[i].Notes = strings.Join(notes, " | ")
+			a.packs[i].Seconds = fmt.Sprintf("%.0f s", res.Seconds)
+		}
+	}
+	a.mu.Unlock()
+	if a.memory != nil {
+		for _, r := range results {
+			a.memory.remember(path, filepath.Base(r.OutPath))
+		}
+	}
+	a.clearSkip(path)
+	a.push()
+}
+
+// notePackFailed records the reason a pack cannot be converted, so the list
+// shows it at once and a later run does not try the same dead pack again.
+func (a *App) notePackFailed(path string, err error) {
+	msg := err.Error()
+	a.setPack(path, "skipped", msg)
+	a.addLog(filepath.Base(path) + ": skipped — " + msg)
+	a.setSkip(path, msg)
+}

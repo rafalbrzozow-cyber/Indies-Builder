@@ -62,6 +62,7 @@ func runWindow(startPacks []string) {
 	must("goChartSearch", searchAllCharts)
 	must("goChartListen", a.chartListen)
 	must("goChartDownload", a.startChartDownload)
+	must("goChartDownloadInstall", a.startChartDownloadAndInstall)
 	must("goDownloads", a.downloadList)
 	must("goDownloadsStop", a.stopDownloads)
 	must("goDownloadsClear", a.clearDownloads)

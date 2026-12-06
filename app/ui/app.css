@@ -1282,6 +1282,7 @@ code, kbd, samp, pre, .mono, .ext, .num, .count {
 .rv-job { padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, .022); }
 .rv-job.good { border-color: rgba(120, 200, 140, .28); background: rgba(120, 200, 140, .05); }
 .rv-job.bad { border-color: rgba(239, 68, 68, .3); background: rgba(239, 68, 68, .05); }
+.rv-job.due { border-color: rgba(245, 158, 11, .32); background: rgba(245, 158, 11, .06); }
 .rv-job-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 12px; }
 .rv-job-top span:first-child { font-weight: 500; }
 .rv-job-top span:last-child { color: var(--dimmer); font-size: 11px; white-space: nowrap; }
@@ -1347,7 +1348,11 @@ code, kbd, samp, pre, .mono, .ext, .num, .count {
 }
 .rv-ico svg { width: 14px; height: 14px; }
 .rv-ico:hover { color: var(--fg); border-color: rgba(255, 107, 0, .45); transform: translateY(-1px); }
-.rv-acts .btn.small { padding: 6px 11px; }
+.rv-acts .btn.small { padding: 6px 11px; white-space: nowrap; }
+/* The one-click button next to Download: a touch brighter, so the eye finds
+   the whole journey (fetch, convert, goggles) before the plain transfer. */
+.btn.small.go { border-color: rgba(255, 107, 0, .38); background: rgba(255, 107, 0, .1); color: #FFD9BF; }
+.btn.small.go:hover:not(:disabled) { border-color: rgba(255, 107, 0, .6); background: rgba(255, 107, 0, .17); }
 
 .rv-more { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
 .rv-more .btn[hidden] { display: none; }

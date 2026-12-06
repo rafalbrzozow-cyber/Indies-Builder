@@ -40,6 +40,10 @@ type App struct {
 	busy    bool
 	stopAsk bool
 
+	// One conversion at a time, whichever button started it: a pack converted
+	// twice at once would fight over the output folder.
+	convMu sync.Mutex
+
 	// What the last update check found, so the banner button can install it
 	// without the page ever handling the download address itself.
 	updateMu sync.Mutex

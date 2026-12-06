@@ -794,7 +794,9 @@ function chartRowHTML(hit, i) {
     ? '<button class="btn small" data-act="page" data-i="' + i + '">Open page</button>'
     : got
       ? '<span class="btn small ghost is-done" title="Already in the packs folder">Saved</span>'
-      : '<button class="btn small" data-act="get" data-i="' + i + '">Download</button>';
+      : '<button class="btn small" data-act="get" data-i="' + i + '">Download</button>' +
+        '<button class="btn small go" data-act="install" data-i="' + i + '"' +
+        ' title="Download it, convert it and put it on the goggles">Download and install</button>';
   return (
     '<div class="rv-card" style="--h:' + hue + '">' +
     '<div class="rv-art">' + art + '</div>' +
@@ -964,12 +966,14 @@ async function chartHear(hit, btn) {
   try {
     const got = (await goChartListen(hit.artist, hit.title)) || {};
     if (!got.ok) {
-      playerNote(label, got.error || 'This song cannot be played here.');
+      // A toast, not the note under the list: with twenty results on screen the
+      // note landed below the last row, where nobody looks after a click.
+      toast(got.error || 'This song cannot be played here.');
       return;
     }
     playSample(got.match || label, got.art, got.url, got);
   } catch (err) {
-    playerNote(label, 'This song cannot be played here — the search did not answer.');
+    toast('This song cannot be played here — the search did not answer.', 'bad');
   } finally {
     if (btn) btn.classList.remove('busy');
   }
@@ -995,10 +999,18 @@ function renderDownloads(list) {
       if (it.state === 'done') {
         doneIds.add(it.id);
         changed = true;
-        toast(it.artist + ' — ' + it.title + ' is in the packs folder', 'good');
+        // A "Download and install" row ends twice-told: converted, and whether
+        // the songs actually reached the goggles.
+        if (it.install) {
+          toast(it.artist + ' — ' + it.title + (it.sent ? ' is on the goggles' : ' is converted — not sent'), it.sent ? 'good' : '');
+        } else {
+          toast(it.artist + ' — ' + it.title + ' is in the packs folder', 'good');
+        }
       } else if (it.state === 'error') {
         changed = true;
-        toast('Not saved: ' + it.artist + ' — ' + it.title + (it.message ? ' — ' + it.message : ''), 'bad');
+        toast(it.install
+          ? (it.message || 'Not installed: ' + it.artist + ' — ' + it.title)
+          : 'Not saved: ' + it.artist + ' — ' + it.title + (it.message ? ' — ' + it.message : ''), 'bad');
       }
     }
     dlSeen[it.id] = it.state;
@@ -1014,51 +1026,68 @@ function renderDownloads(list) {
   const rows = items
     .map((it) => {
       const name = esc(it.artist + ' — ' + it.title);
-      if (it.state === 'downloading') {
-        const pct = it.total ? Math.min(100, (it.done / it.total) * 100) : 12;
+      if (it.state === 'downloading' || it.state === 'converting') {
+        const busy = it.state === 'downloading';
+        const pct = busy ? (it.total ? Math.min(100, (it.done / it.total) * 100) : 12) : 100;
+        const end = busy
+          ? esc(fmtBytesPair(it.done, it.total)) +
+            '<button class="rv-ico tiny rvStop" type="button" title="Stop downloading">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>'
+          : 'converting…';
         return (
           '<div class="rv-job"><div class="rv-job-top"><span>' + name + '</span>' +
-          '<span class="rv-job-end">' + esc(fmtBytesPair(it.done, it.total)) +
-          '<button class="rv-ico tiny rvStop" type="button" title="Stop downloading">' +
-          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>' +
-          '</span></div>' +
-          '<div class="rv-bar' + (it.total ? '' : ' idle') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div></div>'
+          '<span class="rv-job-end">' + end + '</span></div>' +
+          '<div class="rv-bar' + (busy && !it.total ? ' idle' : '') + '"><i style="width:' + pct.toFixed(1) + '%"></i></div>' +
+          (busy ? '' : '<div class="rv-sub">' + esc(it.message || '') + '</div>') + '</div>'
         );
       }
       const good = it.state === 'done';
+      // "due" is the middle ending of an install run: the songs are converted
+      // and safe on disk, only the headset did not take them.
+      const tone = !good ? 'bad' : it.install && !it.sent ? 'due' : 'good';
+      const end = !good
+        ? (it.install ? 'not converted' : 'not saved')
+        : it.install
+          ? (it.sent ? 'on the goggles' : 'converted')
+          : 'in the packs folder';
       return (
-        '<div class="rv-job ' + (good ? 'good' : 'bad') + '"><div class="rv-job-top"><span>' + name + '</span><span>' +
-        (good ? 'in the packs folder' : 'not saved') + '</span></div>' +
+        '<div class="rv-job ' + tone + '"><div class="rv-job-top"><span>' + name + '</span><span>' + end + '</span></div>' +
         '<div class="rv-sub">' + esc(it.message || '') + '</div></div>'
       );
     })
     .join('');
   // Finished rows are a note to the reader, not a permanent list: one button
   // wipes them so a long session does not pile old downloads up.
-  const finished = all.some((it) => it.state !== 'downloading');
+  const finished = all.some((it) => it.state === 'done' || it.state === 'error');
   const foot = finished
     ? '<div class="rv-dl-foot"><button class="btn small ghost rvClear" type="button">Clear finished</button></div>'
     : '';
   box.innerHTML = '<div class="rv-dl-head">Downloads</div>' + rows + foot;
 }
 
-async function chartDownload(hit, btn) {
-  if (typeof goChartDownload !== 'function') return;
+// chartDownload fetches a chart. With install it goes on to convert the pack and
+// put its songs on the goggles, so the button label is remembered for the retry.
+async function chartDownload(hit, btn, install) {
+  const call = install ? window.goChartDownloadInstall : window.goChartDownload;
+  if (typeof call !== 'function') return;
   const payload = JSON.stringify(hit);
+  const label = btn ? btn.textContent : '';
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Fetching…';
   }
-  const problem = await goChartDownload(payload);
+  const problem = await call(payload);
   if (problem) {
     toast(problem, 'bad');
     if (btn) {
       btn.disabled = false;
-      btn.textContent = 'Download';
+      btn.textContent = label;
     }
     return;
   }
-  toast('Downloading ' + hit.artist + ' — ' + hit.title + '…');
+  toast(install
+    ? 'Downloading ' + hit.artist + ' — ' + hit.title + ' — it goes to the goggles once converted'
+    : 'Downloading ' + hit.artist + ' — ' + hit.title + '…');
   refreshDownloads();
 }
 
@@ -1124,6 +1153,7 @@ $('rvList').onclick = (ev) => {
   const act = btn.dataset.act;
   if (act === 'hear') chartHear(hit, btn);
   else if (act === 'get') chartDownload(hit, btn);
+  else if (act === 'install') chartDownload(hit, btn, true);
   else if (act === 'spotify')
     openSpotify(hit.artist + ' ' + hit.title);
   else if (act === 'page' && hit.page) openLink(hit.page);

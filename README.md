@@ -122,9 +122,12 @@ are recognised. A pack that holds a whole album produces one file per song.
 The **Search & download** tab is a search window over two public libraries at once — RhythmVerse and
 Chorus Encore. Every result card carries a tag saying which library it comes from, so you
 always know where it is fetched from; if one library stays silent, the line above the cards
-says so and the other one's results are still shown. Each card has two buttons: **Play a
+says so and the other one's results are still shown. Each card has three buttons: **Play a
 sample** — a short excerpt, with a link that opens the full song in the Spotify program —
-and **Download**, which puts the pack into `PACKS` and into the queue. Google Drive files and
+**Download**, which puts the pack into `PACKS` and into the queue, and **Download and
+install**, which does the same and then copies the finished songs onto the plugged-in goggles in
+one go; with no headset on the cable the downloads row says plainly that nothing was sent and
+why. Google Drive files and
 folders, MediaFire links and single `.sng` files are all handled for you, and finished or
 failed downloads clear themselves when you start a new search.
 
