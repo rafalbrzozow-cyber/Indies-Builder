@@ -1444,8 +1444,13 @@ function hsPaint(list) {
   $('hsSongCount').textContent = songs.length;
   $('hsWaitCount').textContent = waiting.length;
 
-  const pill = document.querySelector('.nav[data-view="headset"] .pill');
-  if (pill) pill.textContent = waiting.length ? String(waiting.length) : '';
+  const cnt = document.querySelector('.nav[data-view="headset"] .cnt');
+  if (cnt) {
+    const n = waiting.length;
+    cnt.textContent = n ? String(n) : '';
+    cnt.hidden = !n;
+    cnt.title = n ? n + (n === 1 ? ' song still to copy to the headset' : ' songs still to copy to the headset') : '';
+  }
 
   const onList = $('hsSongs');
   onList.innerHTML = '';

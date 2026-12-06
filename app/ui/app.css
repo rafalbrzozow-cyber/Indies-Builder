@@ -196,6 +196,21 @@ input { font: inherit; }
 .nav .n { font-family: var(--body); font-size: 10.5px; color: var(--dimmer); letter-spacing: .05em; }
 .nav .t { flex: 1; }
 .nav .pill { width: 0; height: 22px; border-radius: 99px; background: linear-gradient(180deg, var(--fire-1), var(--fire-2)); transition: width .28s var(--ease); }
+.nav .cnt {
+  flex: none;
+  min-width: 21px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-family: var(--body);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  color: var(--fire-1);
+  background: rgba(255, 107, 0, .14);
+  box-shadow: inset 0 0 0 1px rgba(255, 107, 0, .30);
+}
+.nav .cnt[hidden] { display: none; }
 .nav:hover { color: var(--fg); background: rgba(255, 255, 255, .035); }
 .nav:hover svg { opacity: 1; }
 .nav.on {
