@@ -196,6 +196,15 @@
           <button class="btn small ghost" id="libOpen">Open folder</button>
         </div>
       </div>
+      <div class="lib-tools">
+        <input class="search lib-search" id="libSearch" type="search" placeholder="Search library — song or artist" autocomplete="off" spellcheck="false">
+        <div class="seg" id="libView" role="group" aria-label="How the library is shown">
+          <button class="seg-btn on" data-lib="tiles" title="Big tiles">Tiles</button>
+          <button class="seg-btn" data-lib="compact" title="Smaller tiles">Small</button>
+          <button class="seg-btn" data-lib="list" title="One line per song">List</button>
+        </div>
+        <button class="btn small ghost danger" id="libDelete" disabled title="Delete the ticked files from the output folder">Delete ticked</button>
+      </div>
       <div class="lib-grid" id="libGrid"></div>
     </section>
 

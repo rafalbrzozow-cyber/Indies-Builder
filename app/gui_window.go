@@ -43,6 +43,7 @@ func runWindow(startPacks []string) {
 	must("goOpenLink", a.openLink)
 	must("goOpenSpotify", a.openSpotify)
 	must("goLibrary", a.library)
+	must("goDeleteSongs", a.deleteSongs)
 	must("goCheckUpdates", a.checkUpdates)
 	must("goApplyUpdate", a.applyUpdate)
 	// The sidebar card: is the headset plugged in, and is the game on it ready.

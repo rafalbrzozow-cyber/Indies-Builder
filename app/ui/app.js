@@ -116,6 +116,18 @@ function paintTargets() {
 let filter = 'all';
 let query = '';
 
+/* The library keeps its own search words and its own way of being shown, so a
+   change of layout survives the next start of the program. */
+let libQuery = '';
+let libLayout = 'tiles';
+const LIB_LAYOUT_KEY = 'ib-lib-layout';
+try {
+  const saved = localStorage.getItem(LIB_LAYOUT_KEY);
+  if (saved === 'tiles' || saved === 'compact' || saved === 'list') libLayout = saved;
+} catch (err) {
+  libLayout = 'tiles';
+}
+
 function paintProgress() {
   const { packs, done, skipped, working, waiting } = counts();
   const total = packs.length;
@@ -419,24 +431,58 @@ const libSel = new Set();
 
 // The line above the grid: how many files, how much room, how many ticked.
 function libPaintBar() {
+  const shown = libShown();
   const total = libFiles.reduce((n, f) => n + (f.size || 0), 0);
   const ticked = libSel.size;
   const meta = $('libMeta');
   if (meta) {
-    meta.textContent = libFiles.length
-      ? plural(libFiles.length, 'file', 'files') + ' · ' + bytes(total) + (ticked ? ' · ' + ticked + ' ticked for the headset' : '')
-      : 'Nothing built yet';
+    if (!libFiles.length) {
+      meta.textContent = 'Nothing built yet';
+    } else {
+      const count = shown.length === libFiles.length
+        ? plural(libFiles.length, 'file', 'files')
+        : shown.length + ' of ' + plural(libFiles.length, 'file', 'files');
+      meta.textContent = count + ' · ' + bytes(total) + (ticked ? ' · ' + ticked + ' ticked' : '');
+    }
   }
   const btn = $('libSend');
   if (btn) {
     btn.disabled = ticked === 0;
     btn.textContent = ticked ? 'Send ' + ticked + ' to headset' : 'Send to headset';
   }
+  const del = $('libDelete');
+  if (del) {
+    del.disabled = ticked === 0;
+    del.textContent = ticked ? 'Delete ' + ticked : 'Delete ticked';
+  }
   const all = $('libAll');
   if (all) {
-    all.checked = libFiles.length > 0 && ticked === libFiles.length;
-    all.indeterminate = ticked > 0 && ticked < libFiles.length;
+    const inside = shown.filter((f) => libSel.has(f.name)).length;
+    all.checked = shown.length > 0 && inside === shown.length;
+    all.indeterminate = inside > 0 && inside < shown.length;
   }
+}
+
+// libMatches decides whether a song answers the words typed in the search box.
+function libMatches(f) {
+  const q = libQuery.trim().toLowerCase();
+  if (!q) return true;
+  return String(f.name || '').toLowerCase().includes(q);
+}
+
+// libShown is the part of the library the grid draws right now.
+function libShown() {
+  return libFiles.filter(libMatches);
+}
+
+// libApplyLayout puts the grid into the chosen shape: big tiles, small tiles
+// or a plain list, and lights the matching button.
+function libApplyLayout() {
+  const grid = $('libGrid');
+  if (grid) grid.dataset.layout = libLayout;
+  document.querySelectorAll('#libView .seg-btn').forEach((b) => {
+    b.classList.toggle('on', b.dataset.lib === libLayout);
+  });
 }
 
 async function loadLibrary() {
@@ -458,7 +504,9 @@ async function loadLibrary() {
 
   const grid = $('libGrid');
   grid.innerHTML = '';
-  grid.classList.toggle('only-empty', files.length === 0);
+  libApplyLayout();
+  const shown = files.filter(libMatches);
+  grid.classList.toggle('only-empty', shown.length === 0);
 
   if (!files.length) {
     const box = document.createElement('div');
@@ -485,7 +533,31 @@ async function loadLibrary() {
     return;
   }
 
-  files.forEach((f) => {
+  if (!shown.length) {
+    const box = document.createElement('div');
+    box.className = 'lib-empty';
+    box.innerHTML =
+      '<b>Nothing matches</b>' +
+      '<span>No song in the library answers “' + esc(libQuery.trim()) + '”.</span>';
+    const clear = document.createElement('button');
+    clear.className = 'btn small ghost';
+    clear.textContent = 'Clear search';
+    clear.onclick = () => {
+      libQuery = '';
+      const input = $('libSearch');
+      if (input) input.value = '';
+      loadLibrary();
+    };
+    const acts = document.createElement('div');
+    acts.className = 'run-row';
+    acts.appendChild(clear);
+    box.appendChild(acts);
+    grid.appendChild(box);
+    libPaintBar();
+    return;
+  }
+
+  shown.forEach((f) => {
     const title = String(f.name || '').replace(/\.indies$/i, '');
     let hue = 0;
     for (let i = 0; i < title.length; i++) hue = (hue * 31 + title.charCodeAt(i)) % 360;
@@ -527,7 +599,7 @@ async function loadLibrary() {
     };
     pick.addEventListener('click', (ev) => ev.stopPropagation());
     pick.appendChild(box);
-    row.querySelector('.art').appendChild(pick);
+    row.appendChild(pick);
 
     const art = row.querySelector('img');
     if (art) art.onerror = () => art.classList.add('broken');
@@ -575,12 +647,58 @@ async function loadLibrary() {
 $('libRescan').onclick = () => loadLibrary();
 $('libOpen').onclick = () => goOpenPath((state.settings || {}).outputDir || '');
 
+// The search box narrows the library while typing, without touching what is
+// already ticked.
+let libSearchTimer = 0;
+if ($('libSearch')) {
+  $('libSearch').oninput = () => {
+    clearTimeout(libSearchTimer);
+    libSearchTimer = setTimeout(() => {
+      libQuery = $('libSearch').value || '';
+      loadLibrary();
+    }, 120);
+  };
+}
+
+// The three layout buttons only change how the same grid is drawn.
+document.querySelectorAll('#libView .seg-btn').forEach((b) => {
+  b.onclick = () => {
+    libLayout = b.dataset.lib || 'tiles';
+    try { localStorage.setItem(LIB_LAYOUT_KEY, libLayout); } catch (err) { /* private mode */ }
+    libApplyLayout();
+  };
+});
+
+// Deleting built songs: only the .indies files in the output folder. What is
+// already on the goggles is not touched.
+if ($('libDelete')) {
+  $('libDelete').onclick = async () => {
+    const chosen = libFiles.filter((f) => libSel.has(f.name));
+    if (!chosen.length || typeof goDeleteSongs !== 'function') return;
+    const what = chosen.length === 1 ? 'this built song' : (chosen.length + ' built songs');
+    if (!window.confirm('Delete ' + what + ' from the output folder?\n\nSongs already copied to the headset stay on it.')) return;
+    try {
+      const n = await goDeleteSongs(chosen.map((f) => f.name + '.indies'));
+      toast(n === 1 ? 'One file deleted from the output folder' : n + ' files deleted from the output folder');
+      libSel.clear();
+      if (typeof goScan === 'function') { try { await goScan(); } catch (err) { /* list only */ } }
+      await loadLibrary();
+      if (typeof loadHeadset === 'function') loadHeadset(true);
+    } catch (err) {
+      toast('Could not delete: ' + String((err && err.message) || err), 'bad');
+    }
+  };
+}
+
 $('libAll').onchange = () => {
   const want = $('libAll').checked;
-  libSel.clear();
-  if (want) libFiles.forEach((f) => libSel.add(f.name));
-  document.querySelectorAll('#libGrid .lib-pick input').forEach((box) => { box.checked = want; });
-  document.querySelectorAll('#libGrid .lib-file').forEach((row) => row.classList.toggle('ticked', want));
+  if (!want) libSel.clear();
+  else libShown().forEach((f) => libSel.add(f.name));
+  document.querySelectorAll('#libGrid .lib-file').forEach((row) => {
+    const box = row.querySelector('.lib-pick input');
+    if (box) box.checked = want ? libSel.has(row.dataset.name) : false;
+    row.classList.toggle('ticked', want ? libSel.has(row.dataset.name) : false);
+  });
   libPaintBar();
 };
 

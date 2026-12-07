@@ -57,3 +57,27 @@ func (l *ledger) songFile(packPath string) string {
 	defer l.mu.Unlock()
 	return l.byPack[packPath]
 }
+
+// forgetOut drops every pack whose song file was deleted, so the queue does
+// not keep calling a pack finished when its file is gone.
+func (l *ledger) forgetOut(outName string) {
+	l.mu.Lock()
+	changed := false
+	for pack, name := range l.byPack {
+		if name == outName {
+			delete(l.byPack, pack)
+			changed = true
+		}
+	}
+	if !changed {
+		l.mu.Unlock()
+		return
+	}
+	snapshot, _ := json.MarshalIndent(l.byPack, "", "  ")
+	path := l.path
+	l.mu.Unlock()
+	if path == "" {
+		return
+	}
+	_ = os.WriteFile(path, snapshot, 0o644)
+}

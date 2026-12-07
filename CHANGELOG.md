@@ -2,6 +2,17 @@
 
 All notable changes to Indies Builder, newest first.
 
+## Unreleased
+
+- **The library has a search box.** Type a few letters of a song or artist and the grid narrows as you
+  type; a "Clear search" button brings everything back. Ticking songs keeps working across searches.
+- **Three ways to look at the library.** Tiles (as before), Small — a tighter grid with shorter
+  covers — and List, one line per song with its cover, size and date. The program remembers the
+  choice for the next start.
+- **Deleting built songs.** Tick the songs and press Delete: the .indies files go from the output
+  folder, the queue stops calling those packs finished, and the waiting list on the Headset tab
+  updates. Files already copied to the goggles stay on the goggles — the confirmation says so.
+
 ## 1.5.6 — December 2026
 
 - **The build count moves again.** While a batch was building, the line above the progress bar

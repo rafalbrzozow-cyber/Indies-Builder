@@ -1485,3 +1485,70 @@ code, kbd, samp, pre, .mono, .ext, .num, .count {
 .file-del:hover { border-color: rgba(239, 68, 68, .6); background: rgba(239, 68, 68, .16); }
 .file-del.armed { border-color: #EF4444; background: rgba(239, 68, 68, .26); color: #FEE2E2; }
 @media (max-width: 720px) { .file-when { display: none; } .file-meta { width: 62px; } }
+
+/* ---- library tools: search, layout, delete ---- */
+
+.lib-tools { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; margin: 12px 0 12px; }
+.lib-search {
+  flex: 1 1 240px; width: auto; min-width: 0;
+  padding: 10px 13px; border-radius: 11px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, .025);
+  color: var(--fg); font-size: 13px;
+  transition: border-color .2s var(--ease), background .2s var(--ease);
+}
+.lib-search::placeholder { color: var(--dimmer); }
+.lib-search:focus { outline: none; border-color: rgba(0, 229, 255, .34); background: rgba(0, 229, 255, .04); }
+
+.seg {
+  display: inline-flex; border-radius: 11px; overflow: hidden;
+  border: 1px solid var(--line-strong); background: rgba(255, 255, 255, .02);
+}
+.seg-btn {
+  padding: 9px 13px; border: 0; background: transparent; cursor: pointer;
+  color: var(--dim); font-family: var(--body); font-size: 10.5px; font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase;
+  transition: color .2s var(--ease), background .2s var(--ease);
+}
+.seg-btn + .seg-btn { border-left: 1px solid var(--line); }
+.seg-btn:hover { color: var(--fg); }
+.seg-btn.on { color: #fff; background: rgba(255, 107, 0, .2); }
+
+.btn.danger { color: #ff9a9a; border-color: rgba(255, 90, 90, .35); }
+.btn.danger:disabled { color: var(--dimmer); border-color: var(--line); }
+.btn.danger:not(:disabled):hover { background: rgba(255, 60, 60, .12); color: #ffc2c2; }
+
+/* Small tiles: same cards, tighter grid and shorter pictures. */
+.lib-grid[data-layout="compact"] { grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 9px; }
+.lib-grid[data-layout="compact"] .lib-file { border-radius: 12px; }
+.lib-grid[data-layout="compact"] .lib-file .art { aspect-ratio: 4 / 3; }
+.lib-grid[data-layout="compact"] .lib-file .art > span { font-size: 13px; }
+.lib-grid[data-layout="compact"] .lib-body { padding: 8px 9px 9px; gap: 3px; }
+.lib-grid[data-layout="compact"] .lib-body .name { font-size: 11.5px; }
+.lib-grid[data-layout="compact"] .lib-meta { font-size: 9px; gap: 6px; }
+.lib-grid[data-layout="compact"] .play-badge { width: 24px; height: 24px; right: 7px; bottom: 7px; }
+.lib-grid[data-layout="compact"] .lib-pick { width: 22px; height: 22px; top: 7px; left: 7px; }
+.lib-grid[data-layout="compact"] .lib-pick input { width: 13px; height: 13px; }
+
+/* List: one line per song, details on the right. */
+.lib-grid[data-layout="list"] { display: flex; flex-direction: column; gap: 6px; }
+.lib-grid[data-layout="list"] .lib-file {
+  flex-direction: row; align-items: center; min-height: 58px;
+  border-radius: 11px; padding-right: 10px;
+}
+.lib-grid[data-layout="list"] .lib-file:hover { transform: none; }
+.lib-grid[data-layout="list"] .lib-file .art {
+  width: 46px; height: 46px; aspect-ratio: auto; flex: none; margin: 6px 2px 6px 10px; border-radius: 8px;
+}
+.lib-grid[data-layout="list"] .lib-file .art img { border-radius: 8px; }
+.lib-grid[data-layout="list"] .lib-file .art > span { font-size: 12px; }
+.lib-grid[data-layout="list"] .play-badge,
+.lib-grid[data-layout="list"] .art-prog { display: none !important; }
+.lib-grid[data-layout="list"] .lib-body { flex: 1; padding: 6px 8px; min-width: 0; }
+.lib-grid[data-layout="list"] .lib-body .name { font-size: 13px; }
+.lib-grid[data-layout="list"] .lib-meta { margin-top: 2px; }
+.lib-grid[data-layout="list"] .lib-pick { position: static; order: 3; margin: 0 6px 0 4px; }
+.lib-grid[data-layout="list"] .icon-btn { position: static; opacity: .55; margin-left: 4px; }
+.lib-grid[data-layout="list"] .lib-file:hover .icon-btn { opacity: 1; }
+/* In a one-line row the tiny cover cannot hold the "on goggles" label. */
+.lib-grid[data-layout="list"] .lib-file.on-gog .art::after { display: none; }
