@@ -2,6 +2,15 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.5 — December 2026
+
+- **Packs that ask for a timing shift now play in step.** Some packs carry a line in their own
+  description saying their notes sit a little away from the music — Avatar — Don't Go In The Forest
+  asked for two seconds. The converter ignored that line, so the drums and the song ran beside each
+  other for the whole track. The notes now move exactly as far as the pack asks.
+- **Nothing changes for other packs.** A pack that asks for no shift is converted exactly as
+  before — checked side by side on three songs from the library.
+
 ## 1.5.4 — December 2026
 
 - **The headset counter is readable now.** The menu row "Headset" showed how many songs still wait

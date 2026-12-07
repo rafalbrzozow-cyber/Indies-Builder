@@ -69,9 +69,22 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 		return nil, errNoChart
 	}
 
+	// Some packs keep their chart against a different point of the sound and
+	// say so: song.ini's delay, or the Offset line of a shipped .chart. Without
+	// it every note lands beside the music by the same amount and the song
+	// cannot be played.
+	offset := src.DelaySeconds
+	if offset == 0 && len(src.Chart) > 0 {
+		offset = chartOffsetSeconds(chartText)
+	}
+
 	meta, counts, err := buildMeta(chartText, src.Name, src.Artist, src.Charter)
 	if err != nil {
 		return nil, err
+	}
+	if offset > 0 {
+		meta.SongTiming = shiftTiming(meta.SongTiming, offset)
+		log(fmt.Sprintf("Timing: notes moved %.2g s later, as the pack asks", offset))
 	}
 	if res.Notes == nil {
 		res.Notes = counts
@@ -122,6 +135,13 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	log(fmt.Sprintf("Audio: %d channels, %.0f s", track.Channels, float64(track.Frames)/float64(track.Rate)))
 
 	mixed := mixForGame(track, log)
+	// A negative delay wants the sound to start later than the chart, so the
+	// opening moments of the file are skipped instead of moving every note
+	// before zero.
+	if offset < 0 {
+		mixed = trimHead(mixed, -offset)
+		log(fmt.Sprintf("Timing: first %.2g s of the sound skipped, as the pack asks", -offset))
+	}
 	res.Seconds = float64(mixed.Frames) / float64(mixed.Rate)
 	log(fmt.Sprintf("Audio ready: %.0f s, %.0f Hz", res.Seconds, float64(mixed.Rate)))
 

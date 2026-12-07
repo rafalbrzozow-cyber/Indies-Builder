@@ -155,6 +155,7 @@ func buildSongInput(files []packFile, source string, ini0 map[string]string) (*s
 	}
 
 	s.DeclaredSeconds = declaredSeconds(ini)
+	s.DelaySeconds = iniDelaySeconds(ini)
 
 	// Audio: either the whole song in one file, or separate stems (guitar,
 	// bass, drums, vocals) that get mixed into one track. A file named like the

@@ -27,6 +27,10 @@ type songInput struct {
 	// itself (song.ini and friends), or 0 when the pack does not say. It is the
 	// only way to notice a source file whose sound was cut short.
 	DeclaredSeconds float64
+	// DelaySeconds is how far the pack's notes sit from its sound, in seconds:
+	// positive when the notes must come later (the usual "delay = 2000" of a
+	// Clone Hero pack), negative when the sound must start later.
+	DelaySeconds float64
 }
 
 // loadPack reads a pack from a folder, an archive or a console package. The
