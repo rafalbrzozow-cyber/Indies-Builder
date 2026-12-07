@@ -2,7 +2,7 @@
 
 All notable changes to Indies Builder, newest first.
 
-## Unreleased
+## 1.5.7 — December 2026
 
 - **The library has a search box.** Type a few letters of a song or artist and the grid narrows as you
   type; a "Clear search" button brings everything back. Ticking songs keeps working across searches.
