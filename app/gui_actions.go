@@ -92,6 +92,11 @@ func (a *App) run(queue []string) {
 	}
 	done, skipped := 0, 0
 	total := len(queue)
+	a.mu.Lock()
+	a.runTotal = total
+	a.runDone = 0
+	a.mu.Unlock()
+	a.push()
 	for _, path := range queue {
 		a.mu.Lock()
 		stop := a.stopAsk
@@ -106,6 +111,10 @@ func (a *App) run(queue []string) {
 			a.addLog(name + ": " + line)
 			a.setPack(path, "working", line)
 		})
+		// One more song of this build is behind us, whether it worked or not.
+		a.mu.Lock()
+		a.runDone++
+		a.mu.Unlock()
 		if err != nil {
 			skipped++
 			a.notePackFailed(path, err)

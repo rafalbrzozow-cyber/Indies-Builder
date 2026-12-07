@@ -120,7 +120,17 @@ function paintProgress() {
   const { packs, done, skipped, working, waiting } = counts();
   const total = packs.length;
   const finished = done + skipped;
-  const pct = total ? Math.round((finished / total) * 100) : 0;
+  const runTotal = Number(state.runTotal) || 0;
+  const runDone = Number(state.runDone) || 0;
+  // While a build runs, the bar and the count speak about that build only:
+  // "Building 3 of 40" counts the songs done so far plus the one in hand, never
+  // the number of songs converting at this moment (that is always one).
+  const pct = state.busy && runTotal
+    ? Math.round((runDone / runTotal) * 100)
+    : total ? Math.round((finished / total) * 100) : 0;
+  const buildWord = function () {
+    return 'Building ' + Math.max(1, Math.min(runTotal, runDone + 1)) + ' of ' + runTotal;
+  };
 
   const bar = $('bar');
   const fill = $('barFill');
@@ -132,7 +142,7 @@ function paintProgress() {
   }
 
   let label = 'Idle';
-  if (state.busy) label = working ? 'Building ' + working + ' of ' + total : 'Working…';
+  if (state.busy) label = runTotal ? buildWord() : 'Working…';
   else if (total && finished) label = pct + '% · ' + done + ' built, ' + skipped + ' skipped';
   else if (total) label = total + ' to build';
   $('progText').textContent = label;
@@ -145,7 +155,7 @@ function paintProgress() {
   const stats = $('statsText');
   if (stats) {
     let word = total ? plural(total, 'Track', 'Tracks') : 'No tracks';
-    if (total && state.busy) word = 'Building ' + (working || 1) + ' of ' + total;
+    if (state.busy && runTotal) word = buildWord();
     else if (total && done === total) word = plural(total, 'Track', 'Tracks') + ' · Ready';
     else if (total) word = plural(total, 'Track', 'Tracks') + ' · ' + (waiting + working) + ' to go';
     stats.textContent = word;

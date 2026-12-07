@@ -40,6 +40,12 @@ type App struct {
 	busy    bool
 	stopAsk bool
 
+	// How far the current build has come: songs finished out of the songs this
+	// build was asked to do. The page shows "Building 3 of 12" from these, not
+	// from the count of songs currently converting (always one).
+	runDone  int
+	runTotal int
+
 	// One conversion at a time, whichever button started it: a pack converted
 	// twice at once would fight over the output folder.
 	convMu sync.Mutex
@@ -85,6 +91,8 @@ func (a *App) push() {
 	state := map[string]any{
 		"packs":    a.packs,
 		"busy":     a.busy,
+		"runDone":  a.runDone,
+		"runTotal": a.runTotal,
 		"logs":     a.logs,
 		"settings": a.settings,
 	}

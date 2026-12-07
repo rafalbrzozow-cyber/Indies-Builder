@@ -2,6 +2,14 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.6 — December 2026
+
+- **The build count moves again.** While a batch was building, the line above the progress bar
+  stayed at "Building 1 of 40" from the first song to the last — it counted the songs converting at
+  that moment, and there is only ever one. It now counts the songs finished in this build, so it
+  climbs "Building 2 of 40", "Building 3 of 40"…, and the bar follows that same build from 0 to
+  100 % instead of jumping straight to 90 % because of songs built earlier.
+
 ## 1.5.5 — December 2026
 
 - **Packs that ask for a timing shift now play in step.** Some packs carry a line in their own
