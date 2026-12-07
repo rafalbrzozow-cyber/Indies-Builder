@@ -32,6 +32,11 @@ type ConvertResult struct {
 	OutPath  string         `json:"outPath"`
 	Size     int64          `json:"size"`
 	Took     float64        `json:"took"`
+	// What the timing check found: how far the notes sat from the music, and
+	// whether it had enough drumming to judge at all.
+	SyncChecked bool    `json:"syncChecked"`
+	SyncSure    bool    `json:"syncSure"`
+	SyncShift   float64 `json:"syncShift"`
 }
 
 // convertPack turns a single pack (folder, zip or console package) into an
@@ -141,6 +146,25 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	if offset < 0 {
 		mixed = trimHead(mixed, -offset)
 		log(fmt.Sprintf("Timing: first %.2g s of the sound skipped, as the pack asks", -offset))
+	}
+
+	// Last line of defence: measure the finished chart against the sound. Some
+	// packs never admit they are out of step, and some say it wrongly. The
+	// check never moves an undeclared chart on its own: a song's own repeat
+	// pattern can look like an offset (an official track and a well-known rip
+	// both measured about a second "off" while playing correctly), so a pack
+	// without a declared delay only gets a warning.
+	rep := checkSync(mixed, meta)
+	res.SyncChecked, res.SyncSure, res.SyncShift = rep.Checked, rep.Sure, rep.Shift
+	switch {
+	case !rep.Checked:
+		log("Timing check: too little drumming to judge — left as it is")
+	case math.Abs(rep.Shift) < syncMinShift:
+		log("Timing check: notes fall on the music")
+	case !rep.Sure:
+		log(fmt.Sprintf("Timing check: the notes look %.2f s off, but not clearly enough — left as it is", math.Abs(rep.Shift)))
+	default:
+		log(fmt.Sprintf("Timing check: the notes look %.2f s off, but the pack does not declare it — left as it is", math.Abs(rep.Shift)))
 	}
 	res.Seconds = float64(mixed.Frames) / float64(mixed.Rate)
 	log(fmt.Sprintf("Audio ready: %.0f s, %.0f Hz", res.Seconds, float64(mixed.Rate)))

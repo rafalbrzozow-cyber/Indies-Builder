@@ -7,9 +7,14 @@ All notable changes to Indies Builder, newest first.
 - **Packs that ask for a timing shift now play in step.** Some packs carry a line in their own
   description saying their notes sit a little away from the music — Avatar — Don't Go In The Forest
   asked for two seconds. The converter ignored that line, so the drums and the song ran beside each
-  other for the whole track. The notes now move exactly as far as the pack asks.
-- **Nothing changes for other packs.** A pack that asks for no shift is converted exactly as
-  before — checked side by side on three songs from the library.
+  other for the whole track. The notes now move exactly as far as the pack asks, and a pack that
+  asks for no shift is converted exactly as before.
+- **Every song is now checked against its own sound.** After converting, the program measures where
+  the drum notes fall against the music and says so in the log: "notes fall on the music", or a
+  warning naming how far off they look. A pack that declares a shift is corrected; a pack that does
+  not is only flagged, never moved on the program's own judgement — a song's repeating pattern can
+  look like an offset (an official track and a well-known rip both measure about a second "off"
+  while playing correctly), and moving a good song would be worse than a warning.
 
 ## 1.5.4 — December 2026
 
