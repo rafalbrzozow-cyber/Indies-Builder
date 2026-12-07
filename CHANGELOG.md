@@ -2,6 +2,19 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.8 — December 2026
+
+- **Wi-Fi now works the way the Quest really allows it.** The goggles have no "Wireless debugging"
+  screen, so the Wi-Fi card gets a **Turn on over cable** button: plug the cable in once, press it,
+  and the program switches the headset's wireless link on, reads the address the goggles got from
+  your network, and connects. The cable can come out after that — songs then travel over Wi-Fi, and
+  the sidebar says "via Wi-Fi".
+- **After a headset restart** the wireless link goes away; plug the cable in for a moment and press
+  the same button again. The saved address stays, so nothing else needs typing.
+- **Set up once:** Developer mode is still needed (Meta Horizon phone app → your headset →
+  Developer mode). Manual Connect and Pair & connect stay for anyone whose headset keeps a
+  wireless link open through another app.
+
 ## 1.5.7 — December 2026
 
 - **Songs without a cable.** The Headset tab has a Wi-Fi card now: Find headset, the address, the

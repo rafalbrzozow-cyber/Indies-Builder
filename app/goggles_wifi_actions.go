@@ -81,6 +81,21 @@ func (a *App) wifiForget() GogglesState {
 	return a.goggles()
 }
 
+// wifiEnableFromCable switches the headset's Wi-Fi link on over the cable,
+// finds the address the goggles got from the network, and connects to it.
+func (a *App) wifiEnableFromCable() (GogglesState, error) {
+	adb := findAdb()
+	if adb == "" {
+		return GogglesState{}, errors.New("the helper that talks to the goggles was not found on this PC")
+	}
+	addr, err := wifiSwitchOn(adb, runAdb)
+	if err != nil {
+		return GogglesState{}, err
+	}
+	a.rememberWifi(addr)
+	return a.goggles(), nil
+}
+
 // plainAdbError turns the helper's technical complaints into a sentence the
 // owner can act on.
 func plainAdbError(msg string) string {

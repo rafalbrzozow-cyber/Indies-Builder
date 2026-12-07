@@ -227,11 +227,12 @@
             <button class="btn small ghost" id="wifiForget">Forget</button>
           </div>
         </div>
-        <p class="wifi-help">On the goggles: switch on <b>Developer mode</b> once in the Meta Horizon phone app, then open <b>Settings → System → Developer → Wireless debugging</b>. Keep that screen open — it shows the address and, when this PC is new, a six-digit code.</p>
+        <p class="wifi-help">Developer mode must be on first: Meta Horizon phone app → your headset → <b>Developer mode</b>. The goggles have no Wi-Fi switch of their own, so plug the cable in once and press <b>Turn on over cable</b> — the program switches the link on, finds the goggles' address and connects. The cable can come out after that; only a headset restart needs it again for a moment. If another app on the goggles keeps a wireless link open, type its address above and press <b>Connect</b>.</p>
         <div class="wifi-row">
           <label class="wifi-field"><span>Address</span><input id="wifiAddr" type="text" placeholder="192.168.1.50:5555" autocomplete="off" spellcheck="false"></label>
           <label class="wifi-field"><span>Pairing code</span><input id="wifiCode" type="text" inputmode="numeric" placeholder="123456" autocomplete="off" spellcheck="false"></label>
-          <button class="btn small" id="wifiConnect">Connect</button>
+          <button class="btn small" id="wifiEnable">Turn on over cable</button>
+          <button class="btn small ghost" id="wifiConnect">Connect</button>
           <button class="btn small ghost" id="wifiPair">Pair &amp; connect</button>
         </div>
         <p class="wifi-msg" id="wifiMsg"></p>

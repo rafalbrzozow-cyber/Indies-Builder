@@ -1503,7 +1503,9 @@ function wifiSay(text, tone) {
   box.classList.toggle('good', tone === 'good');
 }
 
-function wifiAfterConnect() {
+function wifiAfterConnect(state_) {
+  const st = state_ || {};
+  if (st.serial) $('wifiAddr').value = st.serial;
   wifiSay('Connected over Wi-Fi — songs will go to the goggles without a cable.', 'good');
   if (typeof gogCheck === 'function') gogCheck(true);
   if (typeof loadHeadset === 'function') loadHeadset(true);
@@ -1540,8 +1542,7 @@ async function wifiConnect() {
   }
   wifiSay('Connecting…');
   try {
-    await goWifiConnect($('wifiAddr').value);
-    wifiAfterConnect();
+    wifiAfterConnect(await goWifiConnect($('wifiAddr').value));
   } catch (err) {
     wifiSay(String((err && err.message) || err), 'bad');
   }
@@ -1554,9 +1555,21 @@ async function wifiPair() {
   }
   wifiSay('Pairing…');
   try {
-    await goWifiPair($('wifiAddr').value, $('wifiCode').value);
+    wifiAfterConnect(await goWifiPair($('wifiAddr').value, $('wifiCode').value));
     $('wifiCode').value = '';
-    wifiAfterConnect();
+  } catch (err) {
+    wifiSay(String((err && err.message) || err), 'bad');
+  }
+}
+
+async function wifiEnable() {
+  if (typeof goWifiEnable !== 'function') {
+    wifiSay('This build cannot switch Wi-Fi on over the cable.', 'bad');
+    return;
+  }
+  wifiSay('Switching the Wi-Fi link on — this takes a few seconds…');
+  try {
+    wifiAfterConnect(await goWifiEnable());
   } catch (err) {
     wifiSay(String((err && err.message) || err), 'bad');
   }
@@ -1577,12 +1590,15 @@ async function wifiForget() {
 }
 
 if ($('wifiFind')) $('wifiFind').onclick = wifiFind;
+if ($('wifiEnable')) $('wifiEnable').onclick = wifiEnable;
 if ($('wifiConnect')) $('wifiConnect').onclick = wifiConnect;
 if ($('wifiPair')) $('wifiPair').onclick = wifiPair;
 if ($('wifiForget')) $('wifiForget').onclick = wifiForget;
 
 async function loadHeadset(now) {
   if (typeof goHeadsetList !== 'function') return;
+  const saved = ((state.settings || {}).headsetWifi || '').trim();
+  if (saved && $('wifiAddr') && !$('wifiAddr').value) $('wifiAddr').value = saved;
   try {
     if (now && typeof goGogglesNow === 'function') await goGogglesNow();
     hsPaint(await goHeadsetList());

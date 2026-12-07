@@ -57,6 +57,7 @@ func runWindow(startPacks []string) {
 	must("goWifiConnect", a.wifiConnect)
 	must("goWifiPair", a.wifiPair)
 	must("goWifiForget", a.wifiForget)
+	must("goWifiEnable", a.wifiEnableFromCable)
 	// The headset view: what is on the goggles, copying songs across, and
 	// looking around inside its memory.
 	must("goHeadsetList", a.headsetList)
