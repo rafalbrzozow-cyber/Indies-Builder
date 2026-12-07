@@ -219,6 +219,24 @@
         <p class="hs-progress" id="hsProgress"></p>
       </div>
 
+      <div class="panel wifi-card">
+        <div class="panel-head">
+          <span class="eyebrow">No cable? Wi-Fi</span>
+          <div class="run-row">
+            <button class="btn small ghost" id="wifiFind">Find headset</button>
+            <button class="btn small ghost" id="wifiForget">Forget</button>
+          </div>
+        </div>
+        <p class="wifi-help">On the goggles: switch on <b>Developer mode</b> once in the Meta Horizon phone app, then open <b>Settings → System → Developer → Wireless debugging</b>. Keep that screen open — it shows the address and, when this PC is new, a six-digit code.</p>
+        <div class="wifi-row">
+          <label class="wifi-field"><span>Address</span><input id="wifiAddr" type="text" placeholder="192.168.1.50:5555" autocomplete="off" spellcheck="false"></label>
+          <label class="wifi-field"><span>Pairing code</span><input id="wifiCode" type="text" inputmode="numeric" placeholder="123456" autocomplete="off" spellcheck="false"></label>
+          <button class="btn small" id="wifiConnect">Connect</button>
+          <button class="btn small ghost" id="wifiPair">Pair &amp; connect</button>
+        </div>
+        <p class="wifi-msg" id="wifiMsg"></p>
+      </div>
+
       <div class="hs-two">
         <div class="panel">
           <div class="panel-head">

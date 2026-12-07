@@ -35,6 +35,9 @@ type GogglesState struct {
 	Device string `json:"device"`
 	Art    string `json:"art"`
 	Serial string `json:"serial"`
+	// Source says how the headset was reached: "usb" over the cable, "wifi"
+	// over the local network.
+	Source string `json:"source"`
 	Songs  int    `json:"songs"`
 	Ready  bool   `json:"ready"`
 	At     int64  `json:"at"`
@@ -46,9 +49,26 @@ var (
 	gogglesAt   time.Time
 	gogglesHave GogglesState
 	gogglesMu   sync.Mutex
+
+	// lastWifiTry keeps the quiet reconnect from running on every look: the
+	// page asks every few seconds, and each attempt costs a helper call.
+	lastWifiTry time.Time
 )
 
 const gogglesFresh = 2 * time.Second
+
+// wifiRetryEvery is how often the saved Wi-Fi address is offered again.
+const wifiRetryEvery = 15 * time.Second
+
+// wifiTryDue says whether the quiet reconnect may run now. It counts as a try,
+// so two views asking at once start only one helper call.
+func wifiTryDue() bool {
+	if !lastWifiTry.IsZero() && time.Since(lastWifiTry) < wifiRetryEvery {
+		return false
+	}
+	lastWifiTry = time.Now()
+	return true
+}
 
 // goggles answers the window: what is on the other end of the cable right now.
 func (a *App) goggles() GogglesState {
@@ -57,7 +77,17 @@ func (a *App) goggles() GogglesState {
 	if !gogglesAt.IsZero() && time.Since(gogglesAt) < gogglesFresh {
 		return gogglesHave
 	}
-	state := readGoggles(findAdb, runAdb)
+	adb := findAdb()
+	a.mu.Lock()
+	prefer := strings.TrimSpace(a.settings.HeadsetWifi)
+	a.mu.Unlock()
+	// A headset reached over Wi-Fi goes to sleep and drops the link; when the
+	// owner has chosen that way in, quietly offer it again, but not on every
+	// single look.
+	if prefer != "" && adb != "" && wifiTryDue() {
+		connectWifi(adb, runAdb, prefer)
+	}
+	state := readGogglesPrefer(func() string { return adb }, runAdb, prefer)
 	state.At = time.Now().UnixMilli()
 	gogglesHave = state
 	gogglesAt = time.Now()
@@ -77,6 +107,13 @@ type adbRunner func(adb string, args ...string) (string, error)
 // readGoggles walks the cable once: is a headset there, is it allowed, is
 // Smash Drums on it, and can songs be dropped in.
 func readGoggles(find func() string, run adbRunner) GogglesState {
+	return readGogglesPrefer(find, run, "")
+}
+
+// readGogglesPrefer is readGoggles with a headset the owner reaches over
+// Wi-Fi: when that address is in the list, it is the one used, even if a cable
+// happens to be plugged in at the same time.
+func readGogglesPrefer(find func() string, run adbRunner, prefer string) GogglesState {
 	adb := find()
 	if adb == "" {
 		return GogglesState{
@@ -95,15 +132,27 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 				Detail: "The helper did not answer. Unplug the cable and plug it back in.",
 			}
 		}
+		if prefer != "" {
+			return GogglesState{
+				State:  "off",
+				Title:  "No headset on Wi-Fi",
+				Detail: "Nothing answered at " + prefer + ". Wake the goggles and check the address, or plug the cable in.",
+			}
+		}
 		return GogglesState{
 			State:  "off",
 			Title:  "No headset",
-			Detail: "Plug the goggles in with the USB cable to send songs.",
+			Detail: "Plug the goggles in with the USB cable, or connect them over Wi-Fi.",
 		}
 	}
 
-	d := pickDevice(devs)
+	d := pickDevicePrefer(devs, prefer)
 	base := GogglesState{Model: d.Model, Serial: d.Serial, Name: d.Model}
+	if strings.Contains(d.Serial, ":") {
+		base.Source = "wifi"
+	} else {
+		base.Source = "usb"
+	}
 	switch d.State {
 	case "unauthorized":
 		base.State = "waiting"
@@ -141,6 +190,9 @@ func readGoggles(find func() string, run adbRunner) GogglesState {
 		base.Songs = songs
 		base.Title = nameOr(base.Name, "Headset") + " ready"
 		base.Detail = songsNote(songs)
+		if base.Source == "wifi" {
+			base.Detail = songsNote(songs) + " · via Wi-Fi"
+		}
 		return base
 	}
 
@@ -207,6 +259,28 @@ func parseAdbDevices(out string) []adbDevice {
 
 // A headset that is allowed comes first; a half-connected one only afterwards.
 func pickDevice(devs []adbDevice) adbDevice {
+	return pickDevicePrefer(devs, "")
+}
+
+// pickDevicePrefer chooses the headset the owner asked for: the address saved
+// in the settings wins over whatever else is plugged in or connected.
+func pickDevicePrefer(devs []adbDevice, prefer string) adbDevice {
+	if prefer != "" {
+		for _, d := range devs {
+			if d.Serial == prefer && d.State == "device" {
+				return d
+			}
+		}
+		for _, d := range devs {
+			if d.Serial == prefer {
+				return d
+			}
+		}
+	}
+	return pickDeviceOld(devs)
+}
+
+func pickDeviceOld(devs []adbDevice) adbDevice {
 	for _, d := range devs {
 		if d.State == "device" {
 			return d

@@ -2,6 +2,17 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.7 — December 2026
+
+- **Songs without a cable.** The Headset tab has a Wi-Fi card now: Find headset, the address, the
+  six-digit pairing code shown on the goggles, Connect and Forget. Once connected, songs travel the
+  same way as over the cable — the list on the goggles, the waiting list and Copy to headset all
+  work as usual, and the sidebar says "via Wi-Fi".
+- **Set up once.** Switch on Developer mode once in the Meta Horizon phone app, then on the goggles
+  open Settings → System → Developer → Wireless debugging and keep that screen open. The program
+  remembers the address and reconnects by itself the next time it starts.
+- **The cable still works.** Nothing changes for anyone who keeps using the USB cable.
+
 ## 1.5.6 — December 2026
 
 - **The build count moves again.** While a batch was building, the line above the progress bar

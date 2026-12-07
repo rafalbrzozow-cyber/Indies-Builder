@@ -78,6 +78,9 @@ type Settings struct {
 	FetchCovers bool   `json:"fetchCovers"`
 	KeepPreview bool   `json:"keepPreview"`
 	Quality     int    `json:"quality"`
+	// HeadsetWifi is the address of the headset chosen for the cable-free way
+	// in, kept so songs keep going there after a restart.
+	HeadsetWifi string `json:"headsetWifi"`
 }
 
 func configPath() string {

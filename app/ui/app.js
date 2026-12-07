@@ -1493,6 +1493,94 @@ function markOnGoggles() {
   });
 }
 
+/* ---------- headset over Wi-Fi ---------- */
+
+function wifiSay(text, tone) {
+  const box = $('wifiMsg');
+  if (!box) return;
+  box.textContent = text || '';
+  box.classList.toggle('bad', tone === 'bad');
+  box.classList.toggle('good', tone === 'good');
+}
+
+function wifiAfterConnect() {
+  wifiSay('Connected over Wi-Fi — songs will go to the goggles without a cable.', 'good');
+  if (typeof gogCheck === 'function') gogCheck(true);
+  if (typeof loadHeadset === 'function') loadHeadset(true);
+}
+
+async function wifiFind() {
+  if (typeof goWifiFind !== 'function') {
+    wifiSay('This build cannot look for the headset.', 'bad');
+    return;
+  }
+  wifiSay('Looking around the network…');
+  try {
+    const list = (await goWifiFind()) || [];
+    const pair = list.find((h) => h.kind === 'pair');
+    const conn = list.find((h) => h.kind === 'connect');
+    if (pair) {
+      $('wifiAddr').value = pair.addr;
+      wifiSay('Goggles found. Type the six-digit code shown on them, then press Pair & connect.', 'good');
+    } else if (conn) {
+      $('wifiAddr').value = conn.addr;
+      wifiSay('Goggles found. Press Connect — no code is needed now.', 'good');
+    } else {
+      wifiSay('No headset answered. Open Settings → System → Developer → Wireless debugging on the goggles and keep that screen open.', 'bad');
+    }
+  } catch (err) {
+    wifiSay(String((err && err.message) || err), 'bad');
+  }
+}
+
+async function wifiConnect() {
+  if (typeof goWifiConnect !== 'function') {
+    wifiSay('This build cannot connect over Wi-Fi.', 'bad');
+    return;
+  }
+  wifiSay('Connecting…');
+  try {
+    await goWifiConnect($('wifiAddr').value);
+    wifiAfterConnect();
+  } catch (err) {
+    wifiSay(String((err && err.message) || err), 'bad');
+  }
+}
+
+async function wifiPair() {
+  if (typeof goWifiPair !== 'function') {
+    wifiSay('This build cannot pair over Wi-Fi.', 'bad');
+    return;
+  }
+  wifiSay('Pairing…');
+  try {
+    await goWifiPair($('wifiAddr').value, $('wifiCode').value);
+    $('wifiCode').value = '';
+    wifiAfterConnect();
+  } catch (err) {
+    wifiSay(String((err && err.message) || err), 'bad');
+  }
+}
+
+async function wifiForget() {
+  if (typeof goWifiForget !== 'function') return;
+  try {
+    await goWifiForget();
+    $('wifiAddr').value = '';
+    $('wifiCode').value = '';
+    wifiSay('Wi-Fi connection forgotten. The headset will only be used over the cable.', '');
+    if (typeof gogCheck === 'function') gogCheck(true);
+    if (typeof loadHeadset === 'function') loadHeadset(true);
+  } catch (err) {
+    wifiSay(String((err && err.message) || err), 'bad');
+  }
+}
+
+if ($('wifiFind')) $('wifiFind').onclick = wifiFind;
+if ($('wifiConnect')) $('wifiConnect').onclick = wifiConnect;
+if ($('wifiPair')) $('wifiPair').onclick = wifiPair;
+if ($('wifiForget')) $('wifiForget').onclick = wifiForget;
+
 async function loadHeadset(now) {
   if (typeof goHeadsetList !== 'function') return;
   try {
