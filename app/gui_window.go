@@ -51,13 +51,6 @@ func runWindow(startPacks []string) {
 		forgetGoggles()
 		return a.goggles()
 	})
-	// The cable-free way in: find the goggles on the local network, pair with
-	// the code they show, connect, and forget the address again.
-	must("goWifiFind", a.wifiFind)
-	must("goWifiConnect", a.wifiConnect)
-	must("goWifiPair", a.wifiPair)
-	must("goWifiForget", a.wifiForget)
-	must("goWifiEnable", a.wifiEnableFromCable)
 	// The headset view: what is on the goggles, copying songs across, and
 	// looking around inside its memory.
 	must("goHeadsetList", a.headsetList)

@@ -31,7 +31,7 @@ func (a *App) headsetList() HeadsetList {
 	songs, err := songsFromHelper(findAdb(), state.Serial)
 	if err != nil {
 		out.Missing = local
-		out.Problem = "The headset did not answer — check the cable or the Wi-Fi link, then try again."
+		out.Problem = "The headset did not answer — unplug and plug the cable back in, then try again."
 		return out
 	}
 	out.Songs = songs
@@ -54,7 +54,7 @@ func (a *App) sendSong(name string) error {
 		return fmt.Errorf("the song is no longer in the output folder")
 	}
 	if _, err := runAdb(findAdb(), "-s", state.Serial, "push", local, smashFolder+"/"); err != nil {
-		return fmt.Errorf("the headset refused the file — check the connection and try again")
+		return fmt.Errorf("the headset refused the file — check the cable and try again")
 	}
 	forgetGoggles()
 	a.addLog("Sent to the headset: " + name)
