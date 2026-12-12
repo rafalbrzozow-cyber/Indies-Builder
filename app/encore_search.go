@@ -111,6 +111,8 @@ func parseEncore(body []byte) ([]ChartHit, int, error) {
 			Artist: jstr(d, "artist"),
 			Title:  jstr(d, "name"),
 			Album:  firstNonEmpty(jstr(d, "chartAlbum"), jstr(d, "album")),
+			Genre:  firstNonEmpty(jstr(d, "chartGenre"), jstr(d, "genre")),
+			Author: jstr(d, "charter"),
 			Year:   jint(d, "year"),
 			Length: jint(d, "song_length") / 1000,
 			Format: "Encore (.sng)",

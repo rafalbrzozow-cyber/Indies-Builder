@@ -292,12 +292,59 @@
         <div class="panel-head">
           <span class="eyebrow">Song search</span>
           <h2>Search RhythmVerse and Chorus Encore, hear it, keep it</h2>
-          <p class="note">Both sites are asked at once, and every result shows which one it came from. Drum charts only, listed from A to Z by song title. A row plays a 30-second sample here, then the pack comes straight into your packs folder, or the page opens when the file lives somewhere this program cannot reach.</p>
+          <p class="note">Both sites are asked at once, and every result shows which one it came from. Drum charts only, listed from A to Z by song title. The row of filters below the search box narrows by genre, decade, length and site — the same shelves RhythmVerse itself offers, working on Chorus Encore rows too — and the Sort box orders by title, artist, year or length. A row plays a 30-second sample here, then the pack comes straight into your packs folder, or the page opens when the file lives somewhere this program cannot reach.</p>
         </div>
         <form class="rv-find" id="rvForm">
           <input id="rvText" type="search" placeholder="Artist or song — try Avatar" autocomplete="off" spellcheck="false">
           <button class="btn" id="rvSearchBtn" type="submit">Search</button>
         </form>
+        <div class="rv-filters" id="rvFilters">
+          <label class="rv-f"><span>Genre</span>
+            <select id="rvGenre"><option value="">All genres</option></select>
+          </label>
+          <label class="rv-f"><span>Decade</span>
+            <select id="rvDecade">
+              <option value="">Any decade</option>
+              <option value="2020s">2020s</option>
+              <option value="2010s">2010s</option>
+              <option value="2000s">2000s</option>
+              <option value="1990s">1990s</option>
+              <option value="1980s">1980s</option>
+              <option value="older">Before 1980</option>
+            </select>
+          </label>
+          <label class="rv-f"><span>Length</span>
+            <select id="rvLength">
+              <option value="">Any length</option>
+              <option value="short">Under 3 min</option>
+              <option value="medium">3–5 min</option>
+              <option value="long">5–7 min</option>
+              <option value="extralong">7–10 min</option>
+              <option value="epic">10 min and more</option>
+            </select>
+          </label>
+          <label class="rv-f"><span>From</span>
+            <select id="rvSource">
+              <option value="">Both sites</option>
+              <option value="RhythmVerse">RhythmVerse</option>
+              <option value="Chorus Encore">Chorus Encore</option>
+            </select>
+          </label>
+          <label class="rv-f"><span>Sort</span>
+            <select id="rvSort">
+              <option value="title">Title A–Z</option>
+              <option value="titleDesc">Title Z–A</option>
+              <option value="artist">Artist A–Z</option>
+              <option value="artistDesc">Artist Z–A</option>
+              <option value="yearDesc">Newest first</option>
+              <option value="yearAsc">Oldest first</option>
+              <option value="lengthAsc">Shortest first</option>
+              <option value="lengthDesc">Longest first</option>
+            </select>
+          </label>
+          <label class="rv-check"><input type="checkbox" id="rvGetOnly"><span>Only rows I can download here</span></label>
+          <button class="btn small ghost" type="button" id="rvClear">Clear filters</button>
+        </div>
         <div class="rv-dl" id="rvDl" hidden></div>
         <div class="rv-list" id="rvList"></div>
         <div class="rv-more">

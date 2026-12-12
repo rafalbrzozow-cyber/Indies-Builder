@@ -895,7 +895,35 @@ function fmtSize(bytes) {
   return Math.max(1, Math.round(bytes / 1024)) + ' kB';
 }
 
-const charts = { text: '', page: 1, hits: [], more: false, total: 0, note: '', open: {} };
+const chartPrefsKey = 'chartFilters';
+const chartFilterDefaults = { genre: '', decade: '', length: '', source: '', sort: 'title', getOnly: false };
+const chartSortKeys = ['title', 'titleDesc', 'artist', 'artistDesc', 'yearDesc', 'yearAsc', 'lengthAsc', 'lengthDesc'];
+
+function loadChartFilters() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(chartPrefsKey) || '{}');
+    const f = Object.assign({}, chartFilterDefaults);
+    if (!saved || typeof saved !== 'object') return f;
+    ['genre', 'decade', 'length', 'source'].forEach((k) => {
+      if (typeof saved[k] === 'string') f[k] = saved[k];
+    });
+    if (chartSortKeys.indexOf(saved.sort) >= 0) f.sort = saved.sort;
+    f.getOnly = saved.getOnly === true;
+    return f;
+  } catch (err) {
+    return Object.assign({}, chartFilterDefaults);
+  }
+}
+
+function saveChartFilters() {
+  try {
+    localStorage.setItem(chartPrefsKey, JSON.stringify(charts.filters));
+  } catch (err) {
+    /* a full disk must not break the search */
+  }
+}
+
+const charts = { text: '', page: 1, hits: [], more: false, total: 0, note: '', open: {}, filters: loadChartFilters() };
 
 function chartMsg(text, bad) {
   const el = $('rvMsg');
@@ -905,12 +933,13 @@ function chartMsg(text, bad) {
 
 function chartRowHTML(hit, i) {
   const { hue, initials } = toneOf(hit.artist + ' ' + hit.title);
-  const bits = [hit.album, hit.year ? String(hit.year) : '', hit.length ? fmtTime(hit.length) : '', fmtSize(hit.size), hit.downloads ? hit.downloads + ' downloads' : '']
+  const bits = [hit.album, hit.year ? String(hit.year) : '', hit.genre, hit.length ? fmtTime(hit.length) : '', fmtSize(hit.size), hit.downloads ? hit.downloads + ' downloads' : '']
     .filter(Boolean)
     .map(esc)
     .join(' · ');
   const tags = [];
   if (hit.source) tags.push('<span class="rv-tag src" title="The site this chart came from">' + esc(hit.source) + '</span>');
+  if (hit.author) tags.push('<span class="rv-tag" title="Charted by">by ' + esc(hit.author) + '</span>');
   tags.push('<span class="rv-tag">' + esc(hit.format) + '</span>');
   if (!hit.canGet) tags.push('<span class="rv-tag warn" title="' + esc(hit.why) + '">open the page to get it</span>');
   const art = hit.cover
@@ -966,22 +995,117 @@ function sourceTally(list) {
 // down, and the same song from both sites ends up side by side.
 const titleOrder = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
 
-function sortByTitle(list) {
-  return (list || []).slice().sort((a, b) =>
-    titleOrder.compare(a.title || '', b.title || '') ||
-    titleOrder.compare(a.artist || '', b.artist || ''));
+// The decades and lengths follow the shelves RhythmVerse itself offers, and
+// work the same for Chorus Encore rows, which carry the same year and length.
+function decadeOf(year) {
+  const y = Number(year) || 0;
+  if (y >= 2020) return '2020s';
+  if (y >= 2010) return '2010s';
+  if (y >= 2000) return '2000s';
+  if (y >= 1990) return '1990s';
+  if (y >= 1980) return '1980s';
+  if (y > 0) return 'older';
+  return '';
+}
+
+function lengthOf(secs) {
+  const s = Number(secs) || 0;
+  if (s <= 0) return '';
+  if (s < 180) return 'short';
+  if (s < 300) return 'medium';
+  if (s < 420) return 'long';
+  if (s < 600) return 'extralong';
+  return 'epic';
+}
+
+function chartPass(h) {
+  const f = charts.filters;
+  if (f.genre && (h.genre || '').trim().toLowerCase() !== f.genre.trim().toLowerCase()) return false;
+  if (f.decade && decadeOf(h.year) !== f.decade) return false;
+  if (f.length && lengthOf(h.length) !== f.length) return false;
+  if (f.source && h.source !== f.source) return false;
+  if (f.getOnly && !h.canGet) return false;
+  return true;
+}
+
+// Rows without a year or a length stay at the end when the list is ordered by
+// them, so a "newest first" list does not open with a wall of blanks.
+function yearRank(h, desc) {
+  const y = Number(h.year) || 0;
+  return y ? y : desc ? -1 : 9999;
+}
+
+function lengthRank(h, desc) {
+  const s = Number(h.length) || 0;
+  return s ? s : desc ? -1 : 1e9;
+}
+
+function chartSort(list) {
+  const cmp = titleOrder.compare;
+  const byTitle = (a, b) => cmp(a.title || '', b.title || '') || cmp(a.artist || '', b.artist || '');
+  const byArtist = (a, b) => cmp(a.artist || '', b.artist || '') || cmp(a.title || '', b.title || '');
+  const s = list.slice();
+  switch (charts.filters.sort) {
+    case 'titleDesc':
+      return s.sort((a, b) => byTitle(b, a));
+    case 'artist':
+      return s.sort(byArtist);
+    case 'artistDesc':
+      return s.sort((a, b) => byArtist(b, a));
+    case 'yearDesc':
+      return s.sort((a, b) => yearRank(b, true) - yearRank(a, true) || byTitle(a, b));
+    case 'yearAsc':
+      return s.sort((a, b) => yearRank(a, false) - yearRank(b, false) || byTitle(a, b));
+    case 'lengthAsc':
+      return s.sort((a, b) => lengthRank(a, false) - lengthRank(b, false) || byTitle(a, b));
+    case 'lengthDesc':
+      return s.sort((a, b) => lengthRank(b, true) - lengthRank(a, true) || byTitle(a, b));
+    default:
+      return s.sort(byTitle);
+  }
+}
+
+function chartVisible() {
+  return chartSort(charts.hits.filter(chartPass));
+}
+
+// The genre list is built from what actually came back, so it never offers a
+// shelf that would leave the list empty.
+function chartGenreChoices() {
+  const seen = {};
+  charts.hits.forEach((h) => {
+    const g = (h.genre || '').trim();
+    if (g) seen[g.toLowerCase()] = seen[g.toLowerCase()] || g;
+  });
+  const box = $('rvGenre');
+  if (!box) return;
+  const keep = charts.filters.genre;
+  const names = Object.keys(seen).map((k) => seen[k]).sort((a, b) => titleOrder.compare(a, b));
+  box.innerHTML = '<option value="">All genres</option>' + names.map((g) =>
+    '<option value="' + esc(g) + '">' + esc(g) + '</option>').join('');
+  if (keep && seen[keep.toLowerCase()]) {
+    box.value = seen[keep.toLowerCase()];
+  } else {
+    charts.filters.genre = '';
+    box.value = '';
+  }
 }
 
 function chartRender() {
   const list = $('rvList');
-  list.innerHTML = charts.hits.map(chartRowHTML).join('');
+  const shown = chartVisible();
+  list.innerHTML = shown.map((h) => chartRowHTML(h, charts.hits.indexOf(h))).join('');
   $('rvMoreBtn').hidden = !charts.more;
-  if (charts.hits.length) {
-    const tally = sourceTally(charts.hits);
-    let text = 'Showing ' + charts.hits.length + ' of ' + charts.total + ' drum charts';
+  chartGenreChoices();
+  if (shown.length) {
+    const tally = sourceTally(shown);
+    let text = 'Showing ' + shown.length + ' of ' + charts.hits.length + ' loaded';
+    if (charts.total > charts.hits.length) text += ' (' + charts.total + ' found in all)';
     if (tally) text += ' — ' + tally;
     if (charts.note) text += '. ' + charts.note;
     chartMsg(text, !!charts.note);
+  } else if (charts.hits.length) {
+    chartMsg('No charts match these filters — press Clear filters to see all of them.', true);
   }
 }
 
@@ -1007,7 +1131,7 @@ async function chartSearch(text, page) {
     charts.total = got.total || 0;
     charts.more = !!got.more;
     charts.note = got.note || '';
-    charts.hits = sortByTitle(page > 1 ? charts.hits.concat(got.hits || []) : got.hits || []);
+    charts.hits = page > 1 ? charts.hits.concat(got.hits || []) : got.hits || [];
     if (!charts.hits.length) {
       $('rvList').innerHTML = '';
       $('rvMoreBtn').hidden = true;
@@ -1257,6 +1381,44 @@ $('rvForm').onsubmit = (ev) => {
   chartSearch(text, 1);
 };
 $('rvMoreBtn').onclick = () => chartSearch(charts.text, charts.page + 1);
+
+// One row of filters over the results, the same for both sites. The choice is
+// remembered, so the list opens the way he left it.
+const chartFilterBoxes = { rvGenre: 'genre', rvDecade: 'decade', rvLength: 'length', rvSource: 'source', rvSort: 'sort' };
+
+function syncChartFilterBoxes() {
+  const f = charts.filters;
+  Object.keys(chartFilterBoxes).forEach((id) => {
+    const el = $(id);
+    if (el) el.value = f[chartFilterBoxes[id]] || '';
+  });
+  $('rvGetOnly').checked = !!f.getOnly;
+}
+
+Object.keys(chartFilterBoxes).forEach((id) => {
+  const el = $(id);
+  if (!el) return;
+  el.onchange = () => {
+    charts.filters[chartFilterBoxes[id]] = el.value;
+    saveChartFilters();
+    if (charts.hits.length) chartRender();
+  };
+});
+
+$('rvGetOnly').onchange = () => {
+  charts.filters.getOnly = $('rvGetOnly').checked;
+  saveChartFilters();
+  if (charts.hits.length) chartRender();
+};
+
+$('rvClear').onclick = () => {
+  charts.filters = Object.assign({}, chartFilterDefaults);
+  saveChartFilters();
+  syncChartFilterBoxes();
+  if (charts.hits.length) chartRender();
+};
+
+syncChartFilterBoxes();
 
 /* ---------- back to the top ---------- */
 

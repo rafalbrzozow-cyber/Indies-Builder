@@ -27,6 +27,8 @@ type ChartHit struct {
 	Artist    string `json:"artist"`
 	Title     string `json:"title"`
 	Album     string `json:"album"`
+	Genre     string `json:"genre"`
+	Author    string `json:"author"` // the charter's name, when the site knows it
 	Year      int    `json:"year"`
 	Length    int    `json:"length"`
 	Format    string `json:"format"` // friendly name, e.g. "Clone Hero"
@@ -141,6 +143,8 @@ func parseRhythmVerse(body []byte) ([]ChartHit, int, error) {
 			Artist:    jstr(d, "artist"),
 			Title:     jstr(d, "title"),
 			Album:     jstr(d, "album"),
+			Genre:     jstr(d, "genre"),
+			Author:    jname(f, "author"),
 			Year:      jint(d, "year"),
 			Length:    jint(d, "song_length"),
 			Cover:     rvAbsolute(jstr(d, "album_art")),
@@ -183,6 +187,22 @@ func jstr(m map[string]json.RawMessage, key string) string {
 	var s string
 	if json.Unmarshal(raw, &s) == nil {
 		return strings.TrimSpace(s)
+	}
+	return ""
+}
+
+// jname reads the name out of a field the site sends as a small object, like
+// the charter of a file: {"id": 12, "name": "Someone"}.
+func jname(m map[string]json.RawMessage, key string) string {
+	raw, ok := m[key]
+	if !ok || len(raw) == 0 || string(raw) == "null" {
+		return ""
+	}
+	var obj struct {
+		Name string `json:"name"`
+	}
+	if json.Unmarshal(raw, &obj) == nil {
+		return strings.TrimSpace(obj.Name)
 	}
 	return ""
 }

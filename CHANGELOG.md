@@ -2,6 +2,19 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.8 — December 2026
+
+- **Filters over the song search.** Below the search box sits a row of boxes: genre (built from what
+  actually came back), decade, length (the same shelves RhythmVerse uses), and which site the chart
+  came from — and every one of them works on Chorus Encore rows exactly as on RhythmVerse ones.
+  "Only rows I can download here" hides charts whose file has to be fetched by hand, and Clear
+  filters puts everything back.
+- **More ways to order the results.** Title A–Z (as before) or Z–A, artist A–Z or Z–A, newest or
+  oldest, shortest or longest. Charts the site did not date or time stay at the end of those lists
+  instead of crowding the top.
+- Each search row now shows the song's genre and the charter's name, so the sorting has something to
+  work with.
+
 ## 1.5.7 — December 2026
 
 - **The library has a search box.** Type a few letters of a song or artist and the grid narrows as you

@@ -24,7 +24,7 @@ import (
 // check compares against. The release build stamps the real one:
 //
 //	cd app && go build -ldflags "-X main.AppVersion=1.5.7"
-var AppVersion = "1.5.7"
+var AppVersion = "1.5.8"
 
 const (
 	releaseAPI = "https://api.github.com/repos/rafalbrzozow-cyber/Indies-Builder/releases/latest"
