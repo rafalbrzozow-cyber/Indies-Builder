@@ -2,6 +2,14 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.9 — December 2026
+
+- **"Show more" lays the next results under the ones already on screen.** Clicking it used to mix the
+  fresh rows into the first list and sort everything again, so the list had to be read from the top
+  a second time. Now the new page lands at the bottom as its own sorted batch and the rows already
+  being read stay exactly where they were. Picking another order in the sort box, or Clear filters,
+  still tidies the whole loaded list.
+
 ## 1.5.8 — December 2026
 
 - **The program checks every song's beat map against the pack's own notes and repairs it on its own.**

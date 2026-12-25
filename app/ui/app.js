@@ -1065,8 +1065,13 @@ function chartSort(list) {
   }
 }
 
+// Rows stay in the order they arrived: the first page sorted, and every "Show
+// more" page sorted on its own and laid under the rows already there. Sorting
+// the whole list again with each new page would push fresh rows in between the
+// ones being read, and the eye would have to run the list from the top. Only
+// the sort box and Clear filters reorder what is already on screen.
 function chartVisible() {
-  return chartSort(charts.hits.filter(chartPass));
+  return charts.hits.filter(chartPass);
 }
 
 // The genre list is built from what actually came back, so it never offers a
@@ -1131,7 +1136,8 @@ async function chartSearch(text, page) {
     charts.total = got.total || 0;
     charts.more = !!got.more;
     charts.note = got.note || '';
-    charts.hits = page > 1 ? charts.hits.concat(got.hits || []) : got.hits || [];
+    const incoming = chartSort(got.hits || []);
+    charts.hits = page > 1 ? charts.hits.concat(incoming) : incoming;
     if (!charts.hits.length) {
       $('rvList').innerHTML = '';
       $('rvMoreBtn').hidden = true;
@@ -1399,8 +1405,10 @@ Object.keys(chartFilterBoxes).forEach((id) => {
   const el = $(id);
   if (!el) return;
   el.onchange = () => {
-    charts.filters[chartFilterBoxes[id]] = el.value;
+    const key = chartFilterBoxes[id];
+    charts.filters[key] = el.value;
     saveChartFilters();
+    if (key === 'sort' && charts.hits.length) charts.hits = chartSort(charts.hits);
     if (charts.hits.length) chartRender();
   };
 });
@@ -1415,7 +1423,10 @@ $('rvClear').onclick = () => {
   charts.filters = Object.assign({}, chartFilterDefaults);
   saveChartFilters();
   syncChartFilterBoxes();
-  if (charts.hits.length) chartRender();
+  if (charts.hits.length) {
+    charts.hits = chartSort(charts.hits);
+    chartRender();
+  }
 };
 
 syncChartFilterBoxes();
