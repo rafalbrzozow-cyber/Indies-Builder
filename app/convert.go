@@ -151,12 +151,12 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	log(fmt.Sprintf("Audio: %d channels, %.0f s", track.Channels, float64(track.Frames)/float64(track.Rate)))
 
 	mixed := mixForGame(track, log)
-	// A negative delay wants the sound to start later than the chart, so the
-	// opening moments of the file are skipped instead of moving every note
-	// before zero.
+	// A negative delay wants the notes earlier than the sound, which is the
+	// same as the sound reaching the timeline that much later: silence is laid
+	// in front of it, so no note has to move before zero.
 	if offset < 0 {
-		mixed = trimHead(mixed, -offset)
-		log(fmt.Sprintf("Timing: first %.2g s of the sound skipped, as the pack asks", -offset))
+		mixed = padHead(mixed, -offset)
+		log(fmt.Sprintf("Timing: sound given %.2g s of silence in front, as the pack asks", -offset))
 	}
 
 	// Last line of defence: measure the finished chart against the sound. Some

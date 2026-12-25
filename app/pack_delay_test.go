@@ -89,29 +89,33 @@ func TestShiftTimingMovesEveryMoment(t *testing.T) {
 	}
 }
 
-func TestTrimHeadSkipsTheOpening(t *testing.T) {
-	tr := &audio.Track{Samples: make([]float32, 5000), Channels: 1, Rate: 1000, Frames: 5000}
-	cut := trimHead(tr, 2)
-	if cut.Frames != 3000 {
-		t.Fatalf("frames: got %d, want 3000", cut.Frames)
+func TestPadHeadAddsQuietOpening(t *testing.T) {
+	tr := &audio.Track{Samples: []float32{1, 2, 3, 4}, Channels: 2, Rate: 1000, Frames: 2}
+	padded := padHead(tr, 2)
+	if padded.Frames != 2002 {
+		t.Fatalf("frames: got %d, want 2002", padded.Frames)
 	}
-	if len(cut.Samples) != 3000 {
-		t.Fatalf("samples: got %d, want 3000", len(cut.Samples))
+	if len(padded.Samples) != 2002*2 {
+		t.Fatalf("samples: got %d, want %d", len(padded.Samples), 2002*2)
 	}
-	cut.Samples[0] = 7
-	if tr.Samples[2000] != 7 {
-		t.Error("trimmed view does not start at the cut point")
+	for i := 0; i < 2000*2; i++ {
+		if padded.Samples[i] != 0 {
+			t.Fatalf("opening not silent at %d: %v", i, padded.Samples[i])
+		}
 	}
-	if trimHead(tr, 0) != tr {
-		t.Error("zero trim changed the track")
+	if padded.Samples[4000] != 1 || padded.Samples[4001] != 2 || padded.Samples[4002] != 3 || padded.Samples[4003] != 4 {
+		t.Errorf("old sound not kept after the silence: %v", padded.Samples[4000:])
 	}
-	if trimHead(tr, -1) != tr {
-		t.Error("negative trim changed the track")
+	if tr.Frames != 2 || tr.Samples[0] != 1 {
+		t.Error("padded track was changed in place")
 	}
-	if trimHead(tr, 10) != tr {
-		t.Error("a trim longer than the track changed it")
+	if padHead(tr, 0) != tr {
+		t.Error("zero pad changed the track")
 	}
-	if trimHead(nil, 1) != nil {
+	if padHead(tr, -1) != tr {
+		t.Error("negative pad changed the track")
+	}
+	if padHead(nil, 1) != nil {
 		t.Error("nil track changed")
 	}
 }
