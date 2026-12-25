@@ -61,6 +61,63 @@ func TestMidiToChartKeepsFileClock(t *testing.T) {
 	}
 }
 
+// TestFastCountInKeepsTiming guards the count-in of many packs: a few beats
+// at a very high tempo that put the first bar exactly where the music starts.
+// Capping that tempo used to push every note in the song half a second late,
+// which players heard as "the notes are all over the place".
+func TestFastCountInKeepsTiming(t *testing.T) {
+	const perBeat = 480
+	const leadUs = 88135 // 680.7 BPM count-in
+	midi := midiWithLeadIn(t, perBeat, leadUs, 4*perBeat, 500000, 8*perBeat)
+	text, _, err := midiToChart(midi, 480)
+	if err != nil {
+		t.Fatalf("midiToChart: %v", err)
+	}
+	meta, _, err := buildMeta(text, "T", "A", "C")
+	if err != nil {
+		t.Fatalf("buildMeta: %v", err)
+	}
+	// The hit sits 4 count-in beats plus 4 normal beats into the song.
+	want := 4*leadUs/1e6 + 4*0.5
+	got := beatTime(meta.SongTiming, 8)
+	if math.Abs(got-want) > 0.01 {
+		t.Fatalf("hit at %.3f s, want %.3f s (timing %+v, chart:\n%s)", got, want, meta.SongTiming, text)
+	}
+}
+
+// midiWithLeadIn builds a track named Part Drums with a count-in tempo, a
+// second tempo at the given tick and one snare hit at hitTick.
+func midiWithLeadIn(t *testing.T, perBeat, leadUs, changeTick, changeUs, hitTick int) []byte {
+	t.Helper()
+	vlq := func(v int) []byte {
+		buf := []byte{byte(v & 0x7f)}
+		for v >>= 7; v > 0; v >>= 7 {
+			buf = append([]byte{byte(v&0x7f | 0x80)}, buf...)
+		}
+		return buf
+	}
+	tempo := func(us int) []byte {
+		return []byte{0xFF, 0x51, 0x03, byte(us >> 16), byte(us >> 8), byte(us)}
+	}
+	track := []byte{}
+	track = append(track, vlq(0)...)
+	track = append(track, 0xFF, 0x03, 10, 'P', 'A', 'R', 'T', ' ', 'D', 'R', 'U', 'M', 'S')
+	track = append(track, vlq(0)...)
+	track = append(track, tempo(leadUs)...)
+	track = append(track, vlq(changeTick)...)
+	track = append(track, tempo(changeUs)...)
+	track = append(track, vlq(hitTick-changeTick)...)
+	track = append(track, 0x99, 96, 100)
+	track = append(track, vlq(0)...)
+	track = append(track, 0x89, 96, 0)
+	track = append(track, vlq(0)...)
+	track = append(track, 0xFF, 0x2F, 0)
+	hdr := []byte{'M', 'T', 'h', 'd', 0, 0, 0, 6, 0, 0, 0, 1, byte(perBeat >> 8), byte(perBeat)}
+	hdr = append(hdr, 'M', 'T', 'r', 'k',
+		byte(len(track)>>24), byte(len(track)>>16), byte(len(track)>>8), byte(len(track)))
+	return append(hdr, track...)
+}
+
 // midiWithOneHit builds the smallest valid MIDI holding one Part Drums note.
 func midiWithOneHit(t *testing.T, perBeat, tick int) []byte {
 	t.Helper()

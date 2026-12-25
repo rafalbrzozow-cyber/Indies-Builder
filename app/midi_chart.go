@@ -102,8 +102,13 @@ func midiToChart(data []byte, res int) (string, map[string]int, error) {
 					if bpm < 30000 {
 						bpm = 30000
 					}
-					if bpm > 300000 {
-						bpm = 300000
+					// Many packs start with a few "count-in" beats at a huge
+					// tempo so the song begins exactly where the first bar
+					// does. Capping those at 300 BPM stretched the count-in
+					// from a fraction of a second to most of one and pushed
+					// every note in the song late by the same amount.
+					if bpm > 10000000 {
+						bpm = 10000000
 					}
 					syncLines = append(syncLines, fmt.Sprintf("  %d = B %d", ev.Tick, bpm))
 					if ev.Tick == 0 {
