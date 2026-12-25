@@ -4,6 +4,17 @@ All notable changes to Indies Builder, newest first.
 
 ## 1.5.9 — December 2026
 
+- **The program checks every song's beat map against the pack's own notes and repairs it on its own.**
+  Right after the song's timing is worked out, it is held against the clock inside the pack — for a
+  pack with a notes file (MIDI) — and whenever the two disagree, the timing is taken straight from
+  that file. Songs whose notes used to land half a second beside the music now arrive on the beat
+  without anyone noticing anything was ever wrong; this also covers a pack whose tempo sits outside
+  the file's first track.
+- **Songs from a pack that opens with a very fast count-in start on the beat.** Those opening beats
+  were stretched out to most of a second, so every note in the song landed about half a second late.
+- **A pack that asks for its notes to come earlier than the sound no longer loses the song's
+  opening.** The program used to cut the first moments of the music; now it lays a moment of silence
+  in front of it instead, so nothing is clipped and the notes still line up.
 - **"Show more" lays the next results under the ones already on screen.** Clicking it used to mix the
   fresh rows into the first list and sort everything again, so the list had to be read from the top
   a second time. Now the new page lands at the bottom as its own sorted batch and the rows already
@@ -12,12 +23,6 @@ All notable changes to Indies Builder, newest first.
 
 ## 1.5.8 — December 2026
 
-- **The program checks every song's beat map against the pack's own notes and repairs it on its own.**
-  Right after the song's timing is worked out, it is held against the clock inside the pack — for a
-  pack with a notes file (MIDI) — and whenever the two disagree, the timing is taken straight from
-  that file. Songs whose notes used to land half a second beside the music (packs opening with a very
-  fast count-in) now arrive on the beat without anyone noticing anything was ever wrong; this also
-  covers a pack whose tempo sits outside the file's first track.
 - **Filters over the song search.** Below the search box sits a row of boxes: genre (built from what
   actually came back), decade, length (the same shelves RhythmVerse uses), and which site the chart
   came from — and every one of them works on Chorus Encore rows exactly as on RhythmVerse ones.
