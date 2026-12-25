@@ -87,6 +87,17 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	if err != nil {
 		return nil, err
 	}
+	// The beat map was built from the text chart; the pack's notes file still
+	// knows the real moments of its beats. Hold the two together before any
+	// declared delay moves the notes, and take the map straight from the file
+	// if they disagree — a downloaded song must not arrive with every note
+	// beside the music.
+	if len(src.Midi) > 0 {
+		if fixed, gap, changed := repairTiming(meta.SongTiming, src.Midi, lastChartBeat(meta)); changed {
+			meta.SongTiming = fixed
+			log(fmt.Sprintf("Timing: beat map taken straight from the pack's notes file — the chart text put the beats %.2f s off", math.Abs(gap)))
+		}
+	}
 	if offset > 0 {
 		meta.SongTiming = shiftTiming(meta.SongTiming, offset)
 		log(fmt.Sprintf("Timing: notes moved %.2g s later, as the pack asks", offset))
