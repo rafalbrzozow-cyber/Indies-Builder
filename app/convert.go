@@ -160,12 +160,24 @@ func convertPack(path, outDir string, opt ConvertOptions, log func(string)) (*Co
 	}
 
 	// Last line of defence: measure the finished chart against the sound. Some
-	// packs never admit they are out of step, and some say it wrongly. The
-	// check never moves an undeclared chart on its own: a song's own repeat
-	// pattern can look like an offset (an official track and a well-known rip
-	// both measured about a second "off" while playing correctly), so a pack
-	// without a declared delay only gets a warning.
+	// packs never admit they are out of step, and some say it wrongly. A
+	// constant offset is only reported: a song's own repeat pattern can look
+	// like one (an official track and a well-known rip both measured about a
+	// second "off" while playing correctly), so a pack without a declared
+	// delay is left alone. What the pack cannot say at all is that its beat
+	// grid runs at a different tempo than the record — a chart can sit on the
+	// music at the start and slide seconds away by the end. Such a chart
+	// cannot be saved by any single shift, so the notes are laid on the
+	// recording's own beats instead, and only when that clearly fits better.
 	rep := checkSync(mixed, meta)
+	explained := rep.Checked && rep.Fit >= syncMinFit && (math.Abs(rep.Shift) < syncMinShift || rep.Sure)
+	if rep.Checked && !explained {
+		if fix, ok := repairDrift(mixed, meta); ok {
+			meta.SongTiming = fix.Timing
+			log(fmt.Sprintf("Timing: notes re-timed to follow the recording — they slid up to %.1f s away by the end", fix.MaxMove))
+			rep = checkSync(mixed, meta)
+		}
+	}
 	res.SyncChecked, res.SyncSure, res.SyncShift = rep.Checked, rep.Sure, rep.Shift
 	switch {
 	case !rep.Checked:
