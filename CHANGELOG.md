@@ -2,6 +2,15 @@
 
 All notable changes to Indies Builder, newest first.
 
+## 1.5.10 — December 2026
+
+- **A pack whose notes gradually slide away from the music is now put back on the beat while it converts.**
+  Some packs were written for one tempo while the recording slowly sags or climbs, so the first bars feel
+  right and by the end every note is seconds away from the music. The program now follows the recording's
+  own beat and re-times the chart onto it, then checks the result before saving: the line in the build log
+  says the notes were re-timed and that they fall on the music. A song whose timing was already right is
+  left exactly as it was, and anything that does not hold up to that check is kept as before.
+
 ## 1.5.9 — December 2026
 
 - **The program checks every song's beat map against the pack's own notes and repairs it on its own.**
